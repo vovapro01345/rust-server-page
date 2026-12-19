@@ -583,16 +583,16 @@
       if(scale===1){offsetX=0;offsetY=0;}applyTransform();
     };
     frame.querySelectorAll("[data-map-zoom]").forEach(button=>button.addEventListener("click",()=>zoom(button.dataset.mapZoom)));
-    frame.addEventListener("pointerdown",event=>{
+    frame.onpointerdown=event=>{
       if(scale<=1||event.target.closest(".map-controls")||event.target.closest(".map-marker"))return;
       drag={x:event.clientX,y:event.clientY,offsetX,offsetY};frame.setPointerCapture(event.pointerId);
-    });
-    frame.addEventListener("pointermove",event=>{if(!drag)return;offsetX=drag.offsetX+event.clientX-drag.x;offsetY=drag.offsetY+event.clientY-drag.y;applyTransform();});
-    const stopDrag=()=>{drag=null;};frame.addEventListener("pointerup",stopDrag);frame.addEventListener("pointercancel",stopDrag);
-    frame.addEventListener("wheel",event=>{if(event.target.closest(".map-controls"))return;event.preventDefault();zoom(event.deltaY<0?"in":"out");},{passive:false});
+    };
+    frame.onpointermove=event=>{if(!drag)return;offsetX=drag.offsetX+event.clientX-drag.x;offsetY=drag.offsetY+event.clientY-drag.y;applyTransform();};
+    const stopDrag=()=>{drag=null;};frame.onpointerup=stopDrag;frame.onpointercancel=stopDrag;
+    frame.onwheel=event=>{if(event.target.closest(".map-controls"))return;event.preventDefault();zoom(event.deltaY<0?"in":"out");};
     const categories=[...new Set([...markers.map(m=>String(m.category||"other")),...zones.map(z=>String(z.type||"other"))])];
     categorySelect.innerHTML='<option value="all">'+escapeHTML(t("map.categoryAll"))+'</option>'+categories.map(category=>'<option value="'+escapeHTML(category)+'">'+escapeHTML(categoryLabel(category))+'</option>').join("");
-    categorySelect.addEventListener("change",filterItems);search.addEventListener("input",filterItems);
+    categorySelect.onchange=filterItems;search.oninput=filterItems;
     zones.forEach(zone=>{
       if(!size||!Number.isFinite(Number(zone.x))||!Number.isFinite(Number(zone.z)))return;
       const element=document.createElement("span"),diameter=Math.max(1,Math.min(100,(Number(zone.radius||100)*2/size)*100));
@@ -619,16 +619,16 @@
       const xp=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),yp=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
       const x=Math.round((xp-.5)*size),z=Math.round((.5-yp)*size);selectPoint(t("map.point"),x,z);showPoint(x,z);
     });
-    $("map-go-coordinates").addEventListener("click",()=>{
+    $("map-go-coordinates").onclick=()=>{
       const x=Number(coordinateX.value),z=Number(coordinateZ.value);
       if(!Number.isFinite(x)||!Number.isFinite(z)||!size||Math.abs(x)>size/2||Math.abs(z)>size/2){$("map-selection").textContent=t("map.invalidCoords");return;}
       selectPoint(t("map.point"),x,z);showPoint(x,z);centerAt(x,z);
-    });
-    copyCoordinates.addEventListener("click",async()=>{
+    };
+    copyCoordinates.onclick=async()=>{
       if(!activeCoordinates)return;const value=activeCoordinates.x+" "+activeCoordinates.z;
       try{await navigator.clipboard.writeText(value);copyCoordinates.textContent=currentLanguage==="ru"?"СКОПИРОВАНО":"COPIED";}
       catch{$("map-selection").textContent=value;}
-    });
+    };
     filterItems();
     $("map-selection").textContent=(markers.length||zones.length)?markers.length+" "+t("map.markersCount")+" · "+zones.length+" "+t("map.zonesCount")+". "+t("map.clickHint"):t("map.noMarkers")+" "+t("map.clickHint");
     if(seed>0&&size>0){$("map-open").href="https://rustmaps.com/map/"+encodeURIComponent(size+"_"+seed);$("map-open").hidden=false;}else $("map-open").hidden=true;
