@@ -29,7 +29,7 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def _blocked_path(self):
-        path = unquote(urlsplit(self.path).path).replace("\\\\", "/")
+        path = unquote(urlsplit(self.path).path).replace(chr(92), "/")
         parts = [part for part in path.split("/") if part]
         return any(part == ".git" or part == "certs" or part.startswith(".") for part in parts)
 
