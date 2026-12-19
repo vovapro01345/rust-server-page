@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/rust-server-page/config.schema.json",
+  "$id": "https://raw.githubusercontent.com/vovapro01345/rust-server-page/main/config.schema.json",
   "title": "Rust Server Page configuration",
   "type": "object",
   "description": "Public, client-side configuration. Never put secrets or private API keys here.",
