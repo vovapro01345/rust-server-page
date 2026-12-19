@@ -26,7 +26,7 @@ window.SERVER_CONFIG = {
   // Seed и размер могут измениться после вайпа.
   mapSeed: 1291435108,
   mapSize: 4500,
-  mapImageUrl: "",
+  mapImageUrl: "https://files.facepunch.com/rust/map-images/1cbf46a4310b52cba5c81c3f0dec1b0024a3d1e7509b7b8889d4dd2b17557cec/proceduralmap.4500.1796323498952.291_1cbf46a4310b52cba5c81c3f0dec1b00.jpg",
   mapMarkers: [],
   mapZones: [],
 
