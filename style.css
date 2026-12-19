@@ -135,3 +135,31 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .template-notice strong{font-size:11px;letter-spacing:.12em;color:var(--accent-hi);}
 .template-notice span{font-size:12px;line-height:1.6;color:var(--muted);}
 @media(min-width:760px){.template-notice{flex-direction:row;align-items:center;justify-content:space-between;gap:24px}.template-notice span{max-width:680px;text-align:right}}
+
+
+/* Расширения шаблона: серверы, wipe, новости, leaderboard, uptime и локальный редактор. */
+.server-picker-label{display:block;margin:14px 0 6px;color:var(--muted);font:700 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.13em}
+.server-select{width:100%;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);color:var(--text);margin-bottom:5px}
+.wipe-countdown{padding:14px 17px;margin-bottom:9px;display:flex;flex-direction:column;gap:6px;border-left:3px solid var(--accent)}
+.wipe-countdown>span,.uptime-grid small,.admin-panel>label{color:var(--muted);font:700 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.13em}
+.wipe-countdown strong{font:800 clamp(22px,3vw,30px) RustCondensed,"Arial Narrow",sans-serif;color:var(--accent2)}
+.wipe-countdown small{color:var(--muted);font-size:10px}
+.leaderboard-row{display:grid;grid-template-columns:34px 1fr auto}
+.leader-rank{color:var(--accent2);font:800 13px RustCondensed,"Arial Narrow",sans-serif}
+.leaderboard-row>b{font:800 14px RustCondensed,"Arial Narrow",sans-serif}
+.news-row{padding:13px 0;border-bottom:1px solid var(--line)}
+.news-row:last-child{border-bottom:0}
+.news-row strong{font:700 13px RustCondensed,"Arial Narrow",sans-serif}
+.news-row a{color:var(--text);text-decoration:none}
+.news-row a:hover{color:var(--accent2)}
+.news-row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.news-row p{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.uptime-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:20px}
+.uptime-grid>div{display:flex;flex-direction:column;gap:9px;min-width:0}
+.uptime-grid strong{font:800 clamp(22px,4vw,34px) RustCondensed,"Arial Narrow",sans-serif}
+.admin-section .section-heading{gap:12px;flex-wrap:wrap}
+.admin-panel{padding:18px}
+.admin-panel textarea{display:block;width:100%;margin-top:8px;padding:13px;background:#100f0e;color:#e8ded4;border:1px solid var(--line);font:12px/1.5 Consolas,monospace;resize:vertical;min-height:260px;tab-size:2}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.admin-actions .button{gap:8px}
+@media(max-width:520px){.uptime-grid{grid-template-columns:1fr 1fr}.uptime-grid>div:last-child{grid-column:1/-1}.admin-actions .button{width:100%}}
