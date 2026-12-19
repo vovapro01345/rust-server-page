@@ -192,6 +192,85 @@
     },
     "apply": {
       "type": "string"
+    },
+    "branding": {
+      "type": "object",
+      "properties": {
+        "pageTitle": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "accentLight": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "logoUrl": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "sections": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "boolean"
+        },
+        "map": {
+          "type": "boolean"
+        },
+        "gallery": {
+          "type": "boolean"
+        },
+        "wipe": {
+          "type": "boolean"
+        },
+        "events": {
+          "type": "boolean"
+        },
+        "leaderboard": {
+          "type": "boolean"
+        },
+        "news": {
+          "type": "boolean"
+        },
+        "uptime": {
+          "type": "boolean"
+        },
+        "rules": {
+          "type": "boolean"
+        },
+        "team": {
+          "type": "boolean"
+        },
+        "editor": {
+          "type": "boolean"
+        },
+        "links": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sectionOrder": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "map",
+          "gallery",
+          "wipe-events",
+          "community",
+          "uptime",
+          "rules",
+          "team",
+          "editor",
+          "links"
+        ]
+      }
     }
   },
   "$defs": {
