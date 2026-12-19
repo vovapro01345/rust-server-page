@@ -9,6 +9,7 @@
   const activeServerIdKey = "rust-page-active-server";
   const configOverrideKey = "rust-page-config-override";
   let activeServerId = "";
+  let wipeCountdownInterval = null;
   const sampleInterval = 10 * 60 * 1000;
   let fetching = false;
   let lastStatus = null;
@@ -129,6 +130,8 @@
   }
 
   function setupWipeCountdown() {
+    if (wipeCountdownInterval !== null) window.clearInterval(wipeCountdownInterval);
+    wipeCountdownInterval = null;
     const targetValue = cfg.nextWipeAt || "";
     const target = targetValue ? new Date(targetValue).getTime() : NaN;
     const timer = $("wipe-timer");
@@ -154,7 +157,7 @@
       timer.textContent = days + "д " + hours + "ч " + minutes + "м " + seconds + "с";
     };
     tick();
-    window.setInterval(tick, 1000);
+    wipeCountdownInterval = window.setInterval(tick, 1000);
   }
 
   function setupLeaderboard() {
@@ -552,7 +555,7 @@
       $("server-desc").textContent = cfg.description || "Сервер доступен для подключения.";
 
       setStatus(online ? "online" : "offline", online ? "ОНЛАЙН" : "ОФЛАЙН");
-      saveUptime(true, performance.now() - started);
+      saveUptime(online, performance.now() - started);
       if (current !== null || !online) saveSample(online ? (current ?? 0) : 0);
 
       lastStatus = {
