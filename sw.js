@@ -3,7 +3,7 @@
    Простой service worker: cache-first для статики
    ============================================ */
 
-const CACHE_NAME = 'rust-server-v1';
+const CACHE_NAME = 'rust-server-v0.1';
 const ASSETS = [
     './',
     './index.html',
