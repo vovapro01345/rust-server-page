@@ -1,12 +1,18 @@
 {
-  "name": "Rust Server Page — Template",
-  "short_name": "Rust Template",
-  "description": "Шаблон сайта для создателей Rust-серверов",
+  "name": "Rust Server Page",
+  "short_name": "Rust Server",
+  "description": "Универсальный настраиваемый шаблон сайта Rust-сервера",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#100f0e",
   "theme_color": "#b94b2c",
   "icons": [
-    { "src": "assets/icons/server.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "assets/icons/server.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
