@@ -14,6 +14,19 @@ window.SERVER_CONFIG = {
   gameMonitoringId: "6572124",
   refreshInterval: 300,
 
+  // Укажи только проверенные характеристики. Неизвестные значения оставь пустыми.
+  serverProfile: {
+    region: "Европа",
+    platform: "PC",
+    serverType: "Официальный",
+    gameMode: "Vanilla",
+    teamLimit: "—",
+    gatherRate: "—",
+    wipeSchedule: "—",
+    blueprintWipe: "—",
+    tags: ["Официальный", "Vanilla", "Без модов"]
+  },
+
   servers: [
     {
       id: "facepunch-eu-1",
@@ -79,6 +92,7 @@ window.SERVER_CONFIG = {
     links: true
   },
   sectionOrder: [
+    "profile",
     "map",
     "gallery",
     "wipe-events",

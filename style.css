@@ -190,3 +190,44 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .split-panels:has(>article[hidden]){grid-template-columns:1fr}
 .split-panels:has(>article[hidden])>article:not([hidden]){grid-column:1/-1}
 @media(max-width:520px){.panel-heading-actions{gap:7px}.refresh-button{padding:5px 7px;font-size:8px}.panel-heading{align-items:flex-start}}
+
+
+/* Advanced server profile, map explorer and language switcher */
+.header-actions{gap:10px}
+.language-toggle{min-width:42px;height:34px;padding:0 10px;border:1px solid var(--line);background:var(--panel2);color:var(--accent2);font:800 11px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.1em;cursor:pointer}
+.language-toggle:hover{border-color:var(--accent2);color:var(--text)}
+.server-profile-panel{padding:18px}
+.server-profile-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.server-profile-item{min-height:84px;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:13px 15px;background:var(--panel)}
+.server-profile-item small,.server-profile-tags-title{color:var(--muted);font:700 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.13em}
+.server-profile-item strong{font:800 17px RustCondensed,"Arial Narrow",sans-serif;overflow-wrap:anywhere}
+.server-profile-tags{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:14px}
+.server-profile-tag{padding:6px 9px;border:1px solid var(--line);background:var(--panel2);color:var(--accent2);font:700 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.08em}
+.server-profile-tags-title{margin-right:5px}
+.map-toolbar{display:grid;grid-template-columns:minmax(170px,1.3fr) minmax(130px,.7fr) minmax(250px,1.2fr);gap:10px;margin-bottom:12px;padding:12px;background:var(--panel2);border:1px solid var(--line)}
+.map-tool-field,.map-coordinate-tools{display:flex;flex-direction:column;gap:6px;min-width:0}
+.map-tool-field>span,.map-coordinate-tools>span{font:700 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.12em;color:var(--muted)}
+.map-tool-field input,.map-tool-field select,.map-coordinate-inputs input{width:100%;height:37px;min-width:0;padding:0 10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:12px RustBody,Bahnschrift,sans-serif}
+.map-tool-field input:focus,.map-tool-field select:focus,.map-coordinate-inputs input:focus{outline:2px solid var(--accent2);outline-offset:1px}
+.map-coordinate-inputs{display:flex;align-items:center;gap:6px}
+.map-coordinate-inputs label{display:flex;align-items:center;gap:5px;min-width:0;flex:1}
+.map-coordinate-inputs label>span{font:800 10px RustCondensed,"Arial Narrow",sans-serif;color:var(--accent2)}
+.map-coordinate-inputs .button{min-height:37px;padding:0 12px;gap:5px;white-space:nowrap}
+.map-frame{min-height:300px}
+.map-canvas{user-select:none}
+.map-overlay{cursor:crosshair}
+.map-marker{z-index:2}
+.map-marker-current{z-index:4;width:17px;height:17px;border-radius:50%;border:3px solid #fff;background:#5cb6ee;box-shadow:0 0 0 7px #5cb6ee55,0 0 20px #5cb6ee;pointer-events:none}
+.map-marker-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+.map-list-item{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);text-align:left;cursor:pointer}
+.map-list-item:hover{border-color:var(--accent2);background:var(--panel)}
+.map-list-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 4px #c6532d22}
+.map-list-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.map-list-copy strong{font:700 12px RustCondensed,"Arial Narrow",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-list-copy small{color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-list-arrow{color:var(--accent2);font-size:13px}
+.map-list-empty{grid-column:1/-1;color:var(--muted);font-size:11px;padding:8px 4px}
+.map-copy-coordinates{margin-top:10px;border:1px solid var(--line);background:var(--panel2);color:var(--accent2);padding:8px 11px;font:800 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.1em;cursor:pointer}
+.map-copy-coordinates:hover{border-color:var(--accent2)}
+@media(max-width:850px){.map-toolbar{grid-template-columns:1fr 1fr}.map-coordinate-tools{grid-column:1/-1}.server-profile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.server-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.map-toolbar{grid-template-columns:1fr}.map-coordinate-tools{grid-column:auto}.map-marker-list{grid-template-columns:1fr}.server-profile-item{min-height:76px;padding:11px}.server-profile-item strong{font-size:15px}}

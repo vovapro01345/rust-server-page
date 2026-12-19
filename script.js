@@ -14,6 +14,60 @@
   let activeRequestController = null;
   let requestSequence = 0;
   let lastStatus = null;
+  let currentLanguage = "ru";
+  let currentStatusLabel = "ПОДКЛЮЧЕНИЕ";
+  const languageStorageKey = "rust-page-language";
+  const I18N = {
+    ru: {
+      "server.connect":"ПОДКЛЮЧИТЬСЯ","server.copyIp":"КОПИРОВАТЬ IP","server.copied":"СКОПИРОВАНО",
+      "status.title":"СОСТОЯНИЕ СЕРВЕРА","status.selectServer":"ВЫБРАТЬ СЕРВЕР","status.playersOnline":"ИГРОКОВ ОНЛАЙН",
+      "chart.title":"ИСТОРИЯ ОНЛАЙНА","chart.playersNow":"игроков сейчас","chart.dayAgo":"24 ЧАСА НАЗАД","chart.now":"СЕЙЧАС","chart.localNote":"История хранится локально в браузере этого устройства.",
+      "profile.title":"ПРОФИЛЬ СЕРВЕРА","profile.kicker":"SERVER SPECIFICATION","profile.note":"Характеристики настраиваются владельцем сервера в config.js. Значения «—» не подтверждены.","profile.region":"РЕГИОН","profile.platform":"ПЛАТФОРМА","profile.type":"ТИП СЕРВЕРА","profile.mode":"РЕЖИМ","profile.team":"ЛИМИТ ГРУППЫ","profile.rates":"РЕЙТЫ РЕСУРСОВ","profile.wipe":"РАСПИСАНИЕ ВАЙПА","profile.blueprints":"ВАЙП ЧЕРТЕЖЕЙ","profile.slots":"СЛОТЫ","profile.notSet":"Не указано","profile.tags":"ОСОБЕННОСТИ",
+      "map.title":"КАРТА МИРА","map.kicker":"WORLD INTEL","map.searchLabel":"ПОИСК МЕСТА","map.searchPlaceholder":"Например, Launch Site","map.categoryLabel":"КАТЕГОРИЯ","map.categoryAll":"ВСЁ","map.coordinates":"ПОИСК ПО КООРДИНАТАМ","map.go":"НАЙТИ","map.copyCoordinates":"КОПИРОВАТЬ КООРДИНАТЫ","map.noMapTitle":"КАРТА НЕ ОПУБЛИКОВАНА","map.noMapHint":"Укажи seed и размер карты в config.js, либо добавь прямую ссылку на изображение.","map.seed":"SEED","map.size":"РАЗМЕР","map.markerCount":"МЕТОК","map.open":"ОТКРЫТЬ КАРТУ ↗","map.noMarkers":"Метки не добавлены. Можно указать координаты вручную или нажать на карту.","map.searchEmpty":"Ничего не найдено.","map.invalidCoords":"Введи корректные X и Z в пределах карты.","map.point":"Точка на карте","map.clickHint":"Нажми на карту, чтобы узнать координаты.","map.markersCount":"меток","map.zonesCount":"зон","map.marker":"Метка","map.monument":"Монумент","map.shop":"Магазин","map.safe":"Безопасная зона","map.danger":"Опасная зона","map.other":"Другое",
+      "gallery.title":"ГАЛЕРЕЯ СЕРВЕРА","wipe.title":"ИСТОРИЯ ВАЙПОВ","wipe.next":"ДО СЛЕДУЮЩЕГО ВАЙПА","events.title":"СОБЫТИЯ МИРА","leaderboard.title":"ТАБЛИЦА ЛИДЕРОВ","news.title":"НОВОСТИ СЕРВЕРА","uptime.title":"ДОСТУПНОСТЬ СЕРВЕРА","uptime.percent":"НАБЛЮДАЕМЫЙ UPTIME","uptime.latency":"СРЕДНИЙ ОТКЛИК API","uptime.checks":"ПРОВЕРОК ЗА 24 ЧАСА","rules.title":"ПРАВИЛА СЕРВЕРА","team.title":"КОМАНДА",
+      "admin.title":"УПРАВЛЕНИЕ ШАБЛОНОМ","admin.open":"ОТКРЫТЬ РЕДАКТОР","admin.close":"ЗАКРЫТЬ РЕДАКТОР","admin.configLabel":"КОНФИГУРАЦИЯ JSON","admin.apply":"ПРИМЕНИТЬ ЛОКАЛЬНО","admin.downloadJs":"СКАЧАТЬ CONFIG.JS","admin.downloadJson":"СКАЧАТЬ JSON","admin.import":"ИМПОРТИРОВАТЬ JSON","admin.reset":"СБРОСИТЬ ЛОКАЛЬНЫЕ ИЗМЕНЕНИЯ",
+      "value.europe":"Европа","value.pc":"ПК","value.official":"Официальный","value.vanilla":"Ванильный","value.no":"Нет","value.yes":"Да",
+      "status.connecting":"ПОДКЛЮЧЕНИЕ","status.checking":"Проверка…","status.online":"ОНЛАЙН","status.offline":"ОФЛАЙН","status.unknown":"API НЕДОСТУПЕН","status.cached":"СОХРАНЁННЫЕ ДАННЫЕ"
+    },
+    en: {
+      "server.connect":"CONNECT","server.copyIp":"COPY IP","server.copied":"COPIED",
+      "status.title":"SERVER STATUS","status.selectServer":"SELECT SERVER","status.playersOnline":"PLAYERS ONLINE",
+      "chart.title":"PLAYER HISTORY","chart.playersNow":"players now","chart.dayAgo":"24 HOURS AGO","chart.now":"NOW","chart.localNote":"History is stored locally in this browser.",
+      "profile.title":"SERVER PROFILE","profile.kicker":"SERVER SPECIFICATION","profile.note":"Server details are configured by the owner in config.js. A dash means the value is not confirmed.","profile.region":"REGION","profile.platform":"PLATFORM","profile.type":"SERVER TYPE","profile.mode":"GAME MODE","profile.team":"TEAM LIMIT","profile.rates":"GATHER RATES","profile.wipe":"WIPE SCHEDULE","profile.blueprints":"BLUEPRINT WIPE","profile.slots":"SLOTS","profile.notSet":"Not specified","profile.tags":"FEATURES",
+      "map.title":"WORLD MAP","map.kicker":"WORLD INTEL","map.searchLabel":"FIND A LOCATION","map.searchPlaceholder":"For example, Launch Site","map.categoryLabel":"CATEGORY","map.categoryAll":"ALL","map.coordinates":"FIND BY COORDINATES","map.go":"GO","map.copyCoordinates":"COPY COORDINATES","map.noMapTitle":"MAP NOT AVAILABLE","map.noMapHint":"Set the seed and map size in config.js or add a direct image URL.","map.seed":"SEED","map.size":"SIZE","map.markerCount":"MARKERS","map.open":"OPEN MAP ↗","map.noMarkers":"No markers configured. Enter coordinates or click the map.","map.searchEmpty":"Nothing found.","map.invalidCoords":"Enter valid X and Z within the map bounds.","map.point":"Map point","map.clickHint":"Click the map to read coordinates.","map.markersCount":"markers","map.zonesCount":"zones","map.marker":"Marker","map.monument":"Monument","map.shop":"Shop","map.safe":"Safe zone","map.danger":"Danger zone","map.other":"Other",
+      "gallery.title":"SERVER GALLERY","wipe.title":"WIPE HISTORY","wipe.next":"UNTIL NEXT WIPE","events.title":"WORLD EVENTS","leaderboard.title":"LEADERBOARD","news.title":"SERVER NEWS","uptime.title":"SERVER UPTIME","uptime.percent":"OBSERVED UPTIME","uptime.latency":"AVERAGE API RESPONSE","uptime.checks":"CHECKS IN 24 HOURS","rules.title":"SERVER RULES","team.title":"STAFF TEAM",
+      "admin.title":"TEMPLATE SETTINGS","admin.open":"OPEN EDITOR","admin.close":"CLOSE EDITOR","admin.configLabel":"JSON CONFIGURATION","admin.apply":"APPLY LOCALLY","admin.downloadJs":"DOWNLOAD CONFIG.JS","admin.downloadJson":"DOWNLOAD JSON","admin.import":"IMPORT JSON","admin.reset":"RESET LOCAL CHANGES",
+      "value.europe":"Europe","value.pc":"PC","value.official":"Official","value.vanilla":"Vanilla","value.no":"No","value.yes":"Yes",
+      "status.connecting":"CONNECTING","status.checking":"CHECKING…","status.online":"ONLINE","status.offline":"OFFLINE","status.unknown":"API UNAVAILABLE","status.cached":"CACHED DATA"
+    }
+  };
+  function t(key){return (I18N[currentLanguage]&&I18N[currentLanguage][key])||I18N.ru[key]||key;}
+  function applyTranslations(){
+    document.documentElement.lang=currentLanguage;
+    document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{el.placeholder=t(el.dataset.i18nPlaceholder);});
+    const toggle=$("language-toggle");
+    if(toggle){toggle.textContent=currentLanguage==="ru"?"EN":"RU";toggle.title=currentLanguage==="ru"?"Switch to English":"Переключить на русский";toggle.setAttribute("aria-label",toggle.title);}
+    const adminToggle=$("admin-toggle");
+    if(adminToggle)adminToggle.textContent=$("admin-panel").hidden?t("admin.open"):t("admin.close");
+    const states={"ПОДКЛЮЧЕНИЕ":"status.connecting","Проверка…":"status.checking","ОНЛАЙН":"status.online","ОФЛАЙН":"status.offline","API НЕДОСТУПЕН":"status.unknown","СОХРАНЁННЫЕ ДАННЫЕ":"status.cached"};
+    if(states[currentStatusLabel]){$("status-text").textContent=t(states[currentStatusLabel]);$("header-status").textContent=t(states[currentStatusLabel]);}
+  }
+  function setupLanguage(){
+    try{currentLanguage=localStorage.getItem(languageStorageKey)==="en"?"en":"ru";}catch{currentLanguage="ru";}
+    applyTranslations();
+    $("language-toggle").addEventListener("click",()=>{
+      currentLanguage=currentLanguage==="ru"?"en":"ru";
+      try{localStorage.setItem(languageStorageKey,currentLanguage);}catch{}
+      applyTranslations();setupServerProfile();setupMap();renderHistory();
+    });
+  }
+  function translateProfileValue(value){
+    if(value===true)return t("value.yes");if(value===false)return t("value.no");
+    const normalized=String(value??"").trim();
+    const known={"Европа":"value.europe","Europe":"value.europe","PC":"value.pc","ПК":"value.pc","Официальный":"value.official","Official":"value.official","Vanilla":"value.vanilla","Ванильный":"value.vanilla","Да":"value.yes","Yes":"value.yes","Нет":"value.no","No":"value.no"};
+    return known[normalized]?t(known[normalized]):(normalized||"—");
+  }
 
   const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -44,7 +98,7 @@
       status: "status-section", map: "map-section", gallery: "gallery-section",
       wipe: "wipe-section", events: "events-section", leaderboard: "leaderboard-section",
       news: "news-section", uptime: "uptime-section", rules: "rules-section",
-      team: "team-section", editor: "admin-section", links: "links-section"
+      team: "team-section", editor: "admin-section", links: "links-section", profile: "profile-section"
     };
 
     Object.entries(sectionIds).forEach(([key, id]) => {
@@ -77,6 +131,7 @@
     // это позволяет восстановить страницу даже при пустом базовом config.js.
     applyLocalConfigOverride();
     setupServerSelector();
+    setupLanguage();
     $("server-address").textContent = cfg.ip && cfg.port ? cfg.ip + ":" + cfg.port : "НЕ НАСТРОЕНО";
     $("connect-btn").href = cfg.ip && cfg.port ? "steam://connect/" + cfg.ip + ":" + cfg.port : "#";
     $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
@@ -87,6 +142,7 @@
     setupCopy();
     setupLinks();
     setupGallery();
+    setupServerProfile();
     setupMap();
     setupWipeHistory();
     setupWipeCountdown();
@@ -103,6 +159,7 @@
     renderHistory();
     lastStatus = loadCachedStatus();
     restoreCachedStatus();
+    setupServerProfile();
     updateStatus();
     window.setInterval(() => {
       if (document.visibilityState === "visible") updateStatus();
@@ -145,6 +202,12 @@
       serverName: active.name || active.serverName || cfg.serverName,
       description: active.description || cfg.description,
       nextWipeAt: active.wipeAt || cfg.nextWipeAt,
+      serverProfile: active.profile || baseConfig.serverProfile || {},
+      mapSeed: active.mapSeed ?? baseConfig.mapSeed,
+      mapSize: active.mapSize ?? baseConfig.mapSize,
+      mapImageUrl: active.mapImageUrl || baseConfig.mapImageUrl || "",
+      mapMarkers: active.mapMarkers || baseConfig.mapMarkers || [],
+      mapZones: active.mapZones || baseConfig.mapZones || [],
       statusProvider: active.statusProvider || (active.gameMonitoringId ? "gamemonitoring" : (active.rustServersId ? "rust-servers" : (baseConfig.statusProvider || (baseConfig.gameMonitoringId ? "gamemonitoring" : (baseConfig.rustServersId ? "rust-servers" : "serverstats"))))),
       gameMonitoringId: active.gameMonitoringId || baseConfig.gameMonitoringId || "",
       rustServersId: active.rustServersId || baseConfig.rustServersId || ""
@@ -165,6 +228,12 @@
         serverName: next.name || next.serverName || "Rust Server",
         description: next.description || "",
         nextWipeAt: next.wipeAt || baseConfig.nextWipeAt || "",
+        serverProfile: next.profile || baseConfig.serverProfile || {},
+        mapSeed: next.mapSeed ?? baseConfig.mapSeed,
+        mapSize: next.mapSize ?? baseConfig.mapSize,
+        mapImageUrl: next.mapImageUrl || baseConfig.mapImageUrl || "",
+        mapMarkers: next.mapMarkers || baseConfig.mapMarkers || [],
+        mapZones: next.mapZones || baseConfig.mapZones || [],
         statusProvider: next.statusProvider || (next.gameMonitoringId ? "gamemonitoring" : (next.rustServersId ? "rust-servers" : (baseConfig.statusProvider || (baseConfig.gameMonitoringId ? "gamemonitoring" : (baseConfig.rustServersId ? "rust-servers" : "serverstats"))))),
         gameMonitoringId: next.gameMonitoringId || baseConfig.gameMonitoringId || "",
         rustServersId: next.rustServersId || baseConfig.rustServersId || ""
@@ -179,6 +248,8 @@
       $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
       restoreCachedStatus();
       setupWipeCountdown();
+      setupServerProfile();
+      setupMap();
       updateStatus();
       renderHistory();
       renderUptime();
@@ -350,7 +421,7 @@
     $("admin-toggle").addEventListener("click", () => {
       panel.hidden = !panel.hidden;
       $("admin-toggle").setAttribute("aria-expanded", String(!panel.hidden));
-      $("admin-toggle").textContent = panel.hidden ? "ОТКРЫТЬ РЕДАКТОР" : "ЗАКРЫТЬ РЕДАКТОР";
+      $("admin-toggle").textContent = panel.hidden ? t("admin.open") : t("admin.close");
       if (!panel.hidden) {
         editor.value = JSON.stringify(cfg, null, 2);
         panel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -429,11 +500,11 @@
       const value = cfg.ip + ":" + cfg.port;
       try {
         await navigator.clipboard.writeText(value);
-        $("copy-btn").textContent = "СКОПИРОВАНО";
+        $("copy-btn").textContent = t("server.copied");
       } catch {
         $("copy-btn").textContent = value;
       }
-      window.setTimeout(() => { $("copy-btn").textContent = "КОПИРОВАТЬ IP"; }, 1600);
+      window.setTimeout(() => { $("copy-btn").textContent = t("server.copyIp"); }, 1600);
     });
   }
 
@@ -454,117 +525,124 @@
     $("links-section").hidden = visible === 0;
   }
 
-  function setupMap() {
-    const frame = $("map-frame");
-    const seed = Number(cfg.mapSeed) || 0;
-    const size = Number(cfg.mapSize) || 0;
-    $("map-seed").textContent = seed ? String(seed) : "НЕИЗВЕСТЕН";
-    $("map-size").textContent = size ? size + " м" : "—";
-
-    const image = safeUrl(cfg.mapImageUrl);
-    if (image) {
-      frame.innerHTML = '<div class="map-canvas"><img class="map-image" src="' + escapeHTML(image) + '" alt="Карта Rust" loading="lazy"><div class="map-overlay" id="map-overlay"></div></div>' +
-        '<div class="map-controls" role="group" aria-label="Управление масштабом карты">' +
-        '<button type="button" data-map-zoom="in" aria-label="Увеличить карту" title="Увеличить">+</button>' +
-        '<button type="button" data-map-zoom="out" aria-label="Уменьшить карту" title="Уменьшить">−</button>' +
-        '<button type="button" data-map-zoom="reset" aria-label="Сбросить масштаб" title="Сбросить">↺</button>' +
-        '<select data-map-filter aria-label="Фильтр меток"><option value="all">ВСЁ</option></select></div>';
-      const canvas = frame.querySelector(".map-canvas");
-      let mapScale = 1, mapX = 0, mapY = 0, drag = null;
-      const applyMapTransform = () => {
-        const maxX = canvas.offsetWidth * (mapScale - 1) / 2;
-        const maxY = canvas.offsetHeight * (mapScale - 1) / 2;
-        mapX = Math.max(-maxX, Math.min(maxX, mapX));
-        mapY = Math.max(-maxY, Math.min(maxY, mapY));
-        canvas.style.transform = "translate(" + mapX + "px," + mapY + "px) scale(" + mapScale + ")";
-      };
-      frame.querySelectorAll("[data-map-zoom]").forEach((button) => {
-        button.addEventListener("click", () => {
-          const action = button.dataset.mapZoom;
-          if (action === "reset") { mapScale = 1; mapX = 0; mapY = 0; }
-          else mapScale = Math.max(1, Math.min(4, mapScale + (action === "in" ? 0.25 : -0.25)));
-          if (mapScale === 1) { mapX = 0; mapY = 0; }
-          applyMapTransform();
-        });
-      });
-      frame.addEventListener("pointerdown", (event) => {
-        if (mapScale <= 1 || event.target.closest(".map-controls") || event.target.closest(".map-marker")) return;
-        drag = { x: event.clientX, y: event.clientY, mapX, mapY };
-        frame.setPointerCapture(event.pointerId);
-      });
-      frame.addEventListener("pointermove", (event) => {
-        if (!drag) return;
-        mapX = drag.mapX + event.clientX - drag.x;
-        mapY = drag.mapY + event.clientY - drag.y;
-        applyMapTransform();
-      });
-      const stopMapDrag = () => { drag = null; };
-      frame.addEventListener("pointerup", stopMapDrag);
-      frame.addEventListener("pointercancel", stopMapDrag);
-      frame.addEventListener("wheel", (event) => {
-        event.preventDefault();
-        mapScale = Math.max(1, Math.min(4, mapScale + (event.deltaY < 0 ? 0.15 : -0.15)));
-        if (mapScale === 1) { mapX = 0; mapY = 0; }
-        applyMapTransform();
-      }, { passive: false });
-      const overlay = $("map-overlay");
-      const zones = Array.isArray(cfg.mapZones) ? cfg.mapZones : [];
-      const markers = Array.isArray(cfg.mapMarkers) ? cfg.mapMarkers : [];
-      const filter = frame.querySelector("[data-map-filter]");
-      const categories = [...new Set([
-        ...markers.map((marker) => String(marker.category || "other")),
-        ...zones.map((zone) => String(zone.type || "other"))
-      ])];
-      filter.innerHTML = '<option value="all">ВСЁ</option>' + categories.map((category) =>
-        '<option value="' + escapeHTML(category) + '">' + escapeHTML(category.toUpperCase()) + '</option>'
-      ).join("");
-      filter.addEventListener("change", () => {
-        overlay.querySelectorAll(".map-marker,.map-zone").forEach((item) => {
-          item.hidden = filter.value !== "all" && item.dataset.category !== filter.value;
-        });
-      });
-      const toX = (value) => Math.max(0, Math.min(100, (Number(value) / size + 0.5) * 100));
-      const toY = (value) => Math.max(0, Math.min(100, (0.5 - Number(value) / size) * 100));
-
-      zones.forEach((zone) => {
-        if (!size || !Number.isFinite(Number(zone.x)) || !Number.isFinite(Number(zone.z))) return;
-        const diameter = Math.max(1, Math.min(100, (Number(zone.radius || 100) * 2 / size) * 100));
-        const el = document.createElement("span");
-        el.className = "map-zone" + (zone.type ? " " + String(zone.type).replace(/[^a-z0-9_-]/gi, "") : "");
-        el.dataset.category = String(zone.type || "other");
-        el.style.left = toX(zone.x) + "%";
-        el.style.top = toY(zone.z) + "%";
-        el.style.width = diameter + "%";
-        el.style.aspectRatio = "1";
-        el.title = zone.name || "Зона";
-        overlay.appendChild(el);
-      });
-
-      markers.forEach((marker) => {
-        if (!size || !Number.isFinite(Number(marker.x)) || !Number.isFinite(Number(marker.z))) return;
-        const el = document.createElement("button");
-        el.type = "button";
-        el.className = "map-marker";
-        el.dataset.category = String(marker.category || "other");
-        el.style.left = toX(marker.x) + "%";
-        el.style.top = toY(marker.z) + "%";
-        el.title = marker.name || "Метка";
-        el.setAttribute("aria-label", marker.name || "Метка на карте");
-        el.addEventListener("click", () => {
-          $("map-selection").textContent = (marker.name || "Метка") + " · X: " + marker.x + " · Z: " + marker.z + (marker.description ? " · " + marker.description : "");
-        });
-        overlay.appendChild(el);
-      });
-      $("map-selection").textContent = markers.length + " меток · " + zones.length + " зон. Нажми на метку для координат.";
-    } else {
-      $("map-selection").textContent = "Для интерактивных меток добавь карту в mapImageUrl, затем заполни mapMarkers и mapZones.";
+  function setupMap(){
+    const frame=$("map-frame"),tools=$("map-tools"),seed=Number(cfg.mapSeed)||0,size=Number(cfg.mapSize)||0;
+    const markers=Array.isArray(cfg.mapMarkers)?cfg.mapMarkers:[],zones=Array.isArray(cfg.mapZones)?cfg.mapZones:[];
+    $("map-seed").textContent=seed?String(seed):"—";$("map-size").textContent=size?size+" м":"—";
+    $("map-marker-count").textContent=String(markers.length);$("map-copy-coordinates").hidden=true;
+    const image=safeUrl(cfg.mapImageUrl);
+    if(!image){
+      tools.hidden=true;frame.innerHTML='<div class="map-placeholder"><img src="assets/icons/map.svg" alt="" width="58" height="58"><strong>'+escapeHTML(t("map.noMapTitle"))+'</strong><span>'+escapeHTML(t("map.noMapHint"))+'</span></div>';
+      $("map-selection").textContent=t("map.noMarkers");$("map-markers-list").innerHTML="";$("map-open").hidden=true;return;
     }
+    tools.hidden=false;
+    frame.innerHTML='<div class="map-canvas"><img class="map-image" src="'+escapeHTML(image)+'" alt="Rust world map" loading="lazy"><div class="map-overlay" id="map-overlay"></div></div>'+
+      '<div class="map-controls" role="group" aria-label="Map zoom controls"><button type="button" data-map-zoom="in" aria-label="Zoom in" title="Zoom in">+</button><button type="button" data-map-zoom="out" aria-label="Zoom out" title="Zoom out">−</button><button type="button" data-map-zoom="reset" aria-label="Reset zoom" title="Reset zoom">↺</button></div>';
+    const canvas=frame.querySelector(".map-canvas"),overlay=$("map-overlay"),search=$("map-search"),categorySelect=$("map-category"),markerList=$("map-markers-list");
+    const coordinateX=$("map-coordinate-x"),coordinateZ=$("map-coordinate-z"),copyCoordinates=$("map-copy-coordinates");
+    let scale=1,offsetX=0,offsetY=0,drag=null,activeCoordinates=null,currentMarker=null;
+    const applyTransform=()=>{
+      const limitX=canvas.offsetWidth*(scale-1)/2,limitY=canvas.offsetHeight*(scale-1)/2;
+      offsetX=Math.max(-limitX,Math.min(limitX,offsetX));offsetY=Math.max(-limitY,Math.min(limitY,offsetY));
+      canvas.style.transform="translate("+offsetX+"px,"+offsetY+"px) scale("+scale+")";
+    };
+    const toX=v=>Math.max(0,Math.min(100,(Number(v)/size+.5)*100));
+    const toY=v=>Math.max(0,Math.min(100,(.5-Number(v)/size)*100));
+    const centerAt=(x,z)=>{
+      if(!size)return;scale=Math.max(scale,2);offsetX=(.5-toX(x)/100)*canvas.offsetWidth*scale;offsetY=(.5-toY(z)/100)*canvas.offsetHeight*scale;applyTransform();
+    };
+    const categoryLabel=category=>{
+      const key="map."+String(category||"other").toLowerCase(),value=t(key);
+      return value===key?String(category||"other").replace(/[_-]/g," "):value;
+    };
+    const selectPoint=(name,x,z,description)=>{
+      activeCoordinates={x:Math.round(x),z:Math.round(z)};coordinateX.value=String(activeCoordinates.x);coordinateZ.value=String(activeCoordinates.z);
+      $("map-selection").textContent=name+" · X: "+activeCoordinates.x+" · Z: "+activeCoordinates.z+(description?" · "+description:"");
+      copyCoordinates.hidden=false;copyCoordinates.textContent=t("map.copyCoordinates");
+    };
+    const showPoint=(x,z)=>{
+      if(currentMarker)currentMarker.remove();currentMarker=document.createElement("span");currentMarker.className="map-marker map-marker-current";
+      currentMarker.style.left=toX(x)+"%";currentMarker.style.top=toY(z)+"%";currentMarker.title=t("map.point")+" X: "+Math.round(x)+" Z: "+Math.round(z);overlay.appendChild(currentMarker);
+    };
+    const filterItems=()=>{
+      const query=String(search.value||"").trim().toLowerCase(),category=categorySelect.value;
+      overlay.querySelectorAll(".map-marker:not(.map-marker-current),.map-zone").forEach(el=>{
+        const categoryMatch=category==="all"||el.dataset.category===category,queryMatch=!query||(el.dataset.search||"").includes(query);el.hidden=!(categoryMatch&&queryMatch);
+      });
+      const visible=[];
+      markerList.querySelectorAll("[data-marker-index]").forEach(button=>{
+        const marker=markers[Number(button.dataset.markerIndex)],categoryMatch=category==="all"||String(marker.category||"other")===category;
+        const text=[marker.name,marker.description,marker.category].join(" ").toLowerCase(),queryMatch=!query||text.includes(query);
+        button.hidden=!(categoryMatch&&queryMatch);if(!button.hidden)visible.push(button);
+      });
+      markerList.querySelector(".map-list-empty")?.remove();
+      if(!visible.length){const empty=document.createElement("p");empty.className="map-list-empty";empty.textContent=query||markers.length?t("map.searchEmpty"):t("map.noMarkers");markerList.appendChild(empty);}
+    };
+    const zoom=action=>{
+      if(action==="reset"){scale=1;offsetX=0;offsetY=0;}else scale=Math.max(1,Math.min(5,scale+(action==="in"?.25:-.25)));
+      if(scale===1){offsetX=0;offsetY=0;}applyTransform();
+    };
+    frame.querySelectorAll("[data-map-zoom]").forEach(button=>button.addEventListener("click",()=>zoom(button.dataset.mapZoom)));
+    frame.addEventListener("pointerdown",event=>{
+      if(scale<=1||event.target.closest(".map-controls")||event.target.closest(".map-marker"))return;
+      drag={x:event.clientX,y:event.clientY,offsetX,offsetY};frame.setPointerCapture(event.pointerId);
+    });
+    frame.addEventListener("pointermove",event=>{if(!drag)return;offsetX=drag.offsetX+event.clientX-drag.x;offsetY=drag.offsetY+event.clientY-drag.y;applyTransform();});
+    const stopDrag=()=>{drag=null;};frame.addEventListener("pointerup",stopDrag);frame.addEventListener("pointercancel",stopDrag);
+    frame.addEventListener("wheel",event=>{if(event.target.closest(".map-controls"))return;event.preventDefault();zoom(event.deltaY<0?"in":"out");},{passive:false});
+    const categories=[...new Set([...markers.map(m=>String(m.category||"other")),...zones.map(z=>String(z.type||"other"))])];
+    categorySelect.innerHTML='<option value="all">'+escapeHTML(t("map.categoryAll"))+'</option>'+categories.map(category=>'<option value="'+escapeHTML(category)+'">'+escapeHTML(categoryLabel(category))+'</option>').join("");
+    categorySelect.addEventListener("change",filterItems);search.addEventListener("input",filterItems);
+    zones.forEach(zone=>{
+      if(!size||!Number.isFinite(Number(zone.x))||!Number.isFinite(Number(zone.z)))return;
+      const element=document.createElement("span"),diameter=Math.max(1,Math.min(100,(Number(zone.radius||100)*2/size)*100));
+      element.className="map-zone"+(zone.type?" "+String(zone.type).replace(/[^a-z0-9_-]/gi,""):"");
+      element.dataset.category=String(zone.type||"other");element.dataset.search=[zone.name,zone.description,zone.type].join(" ").toLowerCase();
+      element.style.left=toX(zone.x)+"%";element.style.top=toY(zone.z)+"%";element.style.width=diameter+"%";element.style.aspectRatio="1";
+      element.title=zone.name||t("map.marker");overlay.appendChild(element);
+    });
+    markerList.innerHTML="";
+    markers.forEach((marker,index)=>{
+      if(!size||!Number.isFinite(Number(marker.x))||!Number.isFinite(Number(marker.z)))return;
+      const pin=document.createElement("button");pin.type="button";pin.className="map-marker";pin.dataset.category=String(marker.category||"other");
+      pin.dataset.search=[marker.name,marker.description,marker.category].join(" ").toLowerCase();pin.style.left=toX(marker.x)+"%";pin.style.top=toY(marker.z)+"%";
+      pin.title=marker.name||t("map.marker");pin.setAttribute("aria-label",marker.name||t("map.marker"));
+      const selectMarker=()=>{selectPoint(marker.name||t("map.marker"),marker.x,marker.z,marker.description);centerAt(marker.x,marker.z);};
+      pin.addEventListener("click",selectMarker);overlay.appendChild(pin);
+      const item=document.createElement("button");item.type="button";item.className="map-list-item";item.dataset.markerIndex=String(index);
+      item.innerHTML='<span class="map-list-dot"></span><span class="map-list-copy"><strong>'+escapeHTML(marker.name||t("map.marker"))+'</strong><small>'+escapeHTML(categoryLabel(marker.category||"other"))+' · X '+escapeHTML(marker.x)+' / Z '+escapeHTML(marker.z)+'</small></span><span class="map-list-arrow">↗</span>';
+      item.addEventListener("click",selectMarker);markerList.appendChild(item);
+    });
+    overlay.addEventListener("click",event=>{
+      if(event.target.closest(".map-marker")||event.target!==overlay||!size)return;
+      const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
+      const xp=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),yp=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+      const x=Math.round((xp-.5)*size),z=Math.round((.5-yp)*size);selectPoint(t("map.point"),x,z);showPoint(x,z);
+    });
+    $("map-go-coordinates").addEventListener("click",()=>{
+      const x=Number(coordinateX.value),z=Number(coordinateZ.value);
+      if(!Number.isFinite(x)||!Number.isFinite(z)||!size||Math.abs(x)>size/2||Math.abs(z)>size/2){$("map-selection").textContent=t("map.invalidCoords");return;}
+      selectPoint(t("map.point"),x,z);showPoint(x,z);centerAt(x,z);
+    });
+    copyCoordinates.addEventListener("click",async()=>{
+      if(!activeCoordinates)return;const value=activeCoordinates.x+" "+activeCoordinates.z;
+      try{await navigator.clipboard.writeText(value);copyCoordinates.textContent=currentLanguage==="ru"?"СКОПИРОВАНО":"COPIED";}
+      catch{$("map-selection").textContent=value;}
+    });
+    filterItems();
+    $("map-selection").textContent=(markers.length||zones.length)?markers.length+" "+t("map.markersCount")+" · "+zones.length+" "+t("map.zonesCount")+". "+t("map.clickHint"):t("map.noMarkers")+" "+t("map.clickHint");
+    if(seed>0&&size>0){$("map-open").href="https://rustmaps.com/map/"+encodeURIComponent(size+"_"+seed);$("map-open").hidden=false;}else $("map-open").hidden=true;
+  }
 
-    if (seed > 0 && size > 0) {
-      const mapUrl = "https://rustmaps.com/map/" + encodeURIComponent(size + "_" + seed);
-      $("map-open").href = mapUrl;
-      $("map-open").hidden = false;
-    }
+  function setupServerProfile(){
+    const profile=cfg.serverProfile&&typeof cfg.serverProfile==="object"?cfg.serverProfile:{};
+    const fields=[["profile.region",profile.region],["profile.platform",profile.platform],["profile.type",profile.serverType],["profile.mode",profile.gameMode],
+      ["profile.team",profile.teamLimit],["profile.rates",profile.gatherRate],["profile.wipe",profile.wipeSchedule],["profile.blueprints",profile.blueprintWipe],
+      ["profile.slots",lastStatus&&lastStatus.maximum!==null&&lastStatus.maximum!==undefined?lastStatus.maximum:""]];
+    $("server-profile-grid").innerHTML=fields.map(([label,value])=>'<div class="server-profile-item"><small>'+escapeHTML(t(label))+'</small><strong>'+escapeHTML(value===undefined||value===null||value===""?t("profile.notSet"):translateProfileValue(value))+'</strong></div>').join("");
+    const tags=Array.isArray(profile.tags)?profile.tags.filter(Boolean).slice(0,20):[];
+    $("server-profile-tags").innerHTML=tags.length?'<span class="server-profile-tags-title">'+escapeHTML(t("profile.tags"))+'</span>'+tags.map(tag=>'<span class="server-profile-tag">'+escapeHTML(translateProfileValue(tag))+'</span>').join(""):"";
+    $("server-profile-tags").hidden=tags.length===0;
   }
 
   function setupGallery() {
@@ -820,6 +898,7 @@
         checkedAt: Date.now()
       };
       storeCachedStatus(lastStatus);
+      setupServerProfile();
       renderHistory();
     } catch (error) {
       if (requestId !== requestSequence || requestedServer !== statusCacheKey()) return;
@@ -854,8 +933,11 @@
   }
 
   function setStatus(state, label) {
-    $("status-text").textContent = label;
-    $("header-status").textContent = label;
+    currentStatusLabel=label;
+    const labels={"ПОДКЛЮЧЕНИЕ":"status.connecting","Проверка…":"status.checking","ОНЛАЙН":"status.online","ОФЛАЙН":"status.offline","API НЕДОСТУПЕН":"status.unknown","СОХРАНЁННЫЕ ДАННЫЕ":"status.cached"};
+    const displayed=labels[label]?t(labels[label]):label;
+    $("status-text").textContent=displayed;
+    $("header-status").textContent=displayed;
     $("status-dot").className = "status-dot " + state;
     $("live-dot").className = state;
   }
@@ -892,7 +974,7 @@
     const peak = samples.reduce((max, sample) => Math.max(max, sample.p), 0);
     $("chart-peak").textContent = "ПИК: " + (samples.length ? peak : "—");
     if (samples.length < 2) {
-      host.innerHTML = '<p class="muted">График заполнится после нескольких проверок. Данные не отправляются на отдельный сервер.</p>';
+      host.innerHTML = '<p class="muted">' + (currentLanguage==="ru"?"График заполнится после нескольких проверок. Данные не отправляются на отдельный сервер.":"The chart will fill after a few checks. Data is not sent to a separate server.") + '</p>';
       return;
     }
     const width = 720, height = 150, pad = 10;

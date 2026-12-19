@@ -260,6 +260,7 @@
       "items": {
         "type": "string",
         "enum": [
+          "profile",
           "map",
           "gallery",
           "wipe-events",
@@ -290,6 +291,50 @@
       "type": "string",
       "pattern": "^\\d+$",
       "description": "Числовой ID сервера в GAMEMONITORING."
+    },
+    "serverProfile": {
+      "type": "object",
+      "description": "Server characteristics shown in the server profile.",
+      "properties": {
+        "region": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "serverType": {
+          "type": "string"
+        },
+        "gameMode": {
+          "type": "string"
+        },
+        "teamLimit": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "gatherRate": {
+          "type": "string"
+        },
+        "wipeSchedule": {
+          "type": "string"
+        },
+        "blueprintWipe": {
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
     }
   },
   "$defs": {
@@ -332,6 +377,50 @@
         "gameMonitoringId": {
           "type": "string",
           "pattern": "^\\d+$"
+        },
+        "profile": {
+          "type": "object",
+          "description": "Server characteristics shown in the server profile.",
+          "properties": {
+            "region": {
+              "type": "string"
+            },
+            "platform": {
+              "type": "string"
+            },
+            "serverType": {
+              "type": "string"
+            },
+            "gameMode": {
+              "type": "string"
+            },
+            "teamLimit": {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            "gatherRate": {
+              "type": "string"
+            },
+            "wipeSchedule": {
+              "type": "string"
+            },
+            "blueprintWipe": {
+              "type": [
+                "string",
+                "boolean"
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

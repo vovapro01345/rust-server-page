@@ -20,6 +20,7 @@
     </a>
     <div class="header-actions">
       <span class="live-indicator"><i id="live-dot"></i><span id="header-status">ПОДКЛЮЧЕНИЕ</span></span>
+      <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch language" title="Switch language">EN</button>
       <button class="icon-button" id="theme-toggle" type="button" aria-label="Переключить тему" title="Переключить тему">
         <img src="assets/icons/theme.svg" alt="" width="19" height="19">
       </button>
@@ -33,8 +34,8 @@
         <h1 id="server-name">Загрузка сервера</h1>
         <p id="server-desc">Получаем актуальный статус…</p>
         <div class="hero-actions">
-          <a class="button button-primary" id="connect-btn" href="#"><span>ПОДКЛЮЧИТЬСЯ</span><span aria-hidden="true">→</span></a>
-          <button class="button button-secondary" id="copy-btn" type="button">КОПИРОВАТЬ IP</button>
+          <a class="button button-primary" id="connect-btn" href="#"><span data-i18n="server.connect">ПОДКЛЮЧИТЬСЯ</span><span aria-hidden="true">→</span></a>
+          <button class="button button-secondary" id="copy-btn" type="button" data-i18n="server.copyIp">КОПИРОВАТЬ IP</button>
         </div>
       </div>
       <div class="hero-stamp" aria-hidden="true"><span>NO</span><strong>SAFE</strong><span>ZONE</span></div>
@@ -42,12 +43,12 @@
 
     <section class="overview-grid" id="status-section" data-section-key="status">
       <article class="panel stat-panel">
-        <div class="panel-heading"><span>СОСТОЯНИЕ СЕРВЕРА</span><div class="panel-heading-actions"><span class="panel-code">01 / STATUS</span><button class="refresh-button" id="refresh-status" type="button" aria-label="Обновить статус сервера">↻ ОБНОВИТЬ</button></div></div>
-        <label class="server-picker-label" for="server-select">ВЫБРАТЬ СЕРВЕР</label>
+        <div class="panel-heading"><span data-i18n="status.title">СОСТОЯНИЕ СЕРВЕРА</span><div class="panel-heading-actions"><span class="panel-code">01 / STATUS</span><button class="refresh-button" id="refresh-status" type="button" aria-label="Обновить статус сервера">↻ ОБНОВИТЬ</button></div></div>
+        <label class="server-picker-label" for="server-select" data-i18n="status.selectServer">ВЫБРАТЬ СЕРВЕР</label>
         <select id="server-select" class="server-select" hidden></select>
         <div class="status-line"><span class="status-dot" id="status-dot"></span><strong id="status-text">Проверка…</strong><span class="api-latency" id="api-latency">API —</span></div>
         <p class="last-checked" id="last-checked" aria-live="polite">Ожидание первой проверки…</p>
-        <div class="player-count"><strong id="players">—</strong><span>/</span><span id="max-players">—</span><small>ИГРОКОВ ОНЛАЙН</small></div>
+        <div class="player-count"><strong id="players">—</strong><span>/</span><span id="max-players">—</span><small data-i18n="status.playersOnline">ИГРОКОВ ОНЛАЙН</small></div>
         <div class="progress-track"><div id="progress" class="progress-fill"></div></div>
         <div class="stat-details">
           <div><small>АДРЕС</small><strong id="server-address">—</strong></div>
@@ -56,35 +57,68 @@
         </div>
       </article>
       <article class="panel chart-panel">
-        <div class="panel-heading"><span>ИСТОРИЯ ОНЛАЙНА</span><span class="panel-code">02 / 24H</span></div>
-        <div class="chart-summary"><strong id="chart-current">—</strong><span>игроков сейчас</span></div>
+        <div class="panel-heading"><span data-i18n="chart.title">ИСТОРИЯ ОНЛАЙНА</span><span class="panel-code">02 / 24H</span></div>
+        <div class="chart-summary"><strong id="chart-current">—</strong><span data-i18n="chart.playersNow">игроков сейчас</span></div>
         <div id="online-chart" class="online-chart"><p class="muted">Собираем первые измерения…</p></div>
-        <div class="chart-footer"><span>24 ЧАСА НАЗАД</span><span id="chart-peak">ПИК: —</span><span>СЕЙЧАС</span></div>
-        <p class="micro-note">История хранится локально в браузере этого устройства.</p>
+        <div class="chart-footer"><span data-i18n="chart.dayAgo">24 ЧАСА НАЗАД</span><span id="chart-peak">ПИК: —</span><span data-i18n="chart.now">СЕЙЧАС</span></div>
+        <p class="micro-note" data-i18n="chart.localNote">История хранится локально в браузере этого устройства.</p>
       </article>
     </section>
 
+
+    <section class="section-block" id="profile-section" data-section-key="profile">
+      <div class="section-heading">
+        <div><span class="section-index">03</span><h2 data-i18n="profile.title">ПРОФИЛЬ СЕРВЕРА</h2></div>
+        <span class="section-kicker" data-i18n="profile.kicker">SERVER SPECIFICATION</span>
+      </div>
+      <article class="panel server-profile-panel">
+        <div class="server-profile-grid" id="server-profile-grid"></div>
+        <div class="server-profile-tags" id="server-profile-tags"></div>
+        <p class="micro-note" data-i18n="profile.note">Характеристики настраиваются владельцем сервера в config.js. Значения «—» не подтверждены.</p>
+      </article>
+    </section>
     <section class="section-block" id="map-section" data-section-key="map">
-      <div class="section-heading"><div><span class="section-index">03</span><h2>КАРТА МИРА</h2></div><span class="section-kicker">WORLD INTEL</span></div>
+      <div class="section-heading"><div><span class="section-index">03</span><h2 data-i18n="map.title">КАРТА МИРА</h2></div><span class="section-kicker" data-i18n="map.kicker">WORLD INTEL</span></div>
       <article class="panel map-panel">
+        <div class="map-toolbar" id="map-tools">
+          <label class="map-tool-field map-search-field">
+            <span data-i18n="map.searchLabel">ПОИСК МЕСТА</span>
+            <input id="map-search" type="search" autocomplete="off" placeholder="Например, Launch Site" data-i18n-placeholder="map.searchPlaceholder">
+          </label>
+          <label class="map-tool-field map-category-field">
+            <span data-i18n="map.categoryLabel">КАТЕГОРИЯ</span>
+            <select id="map-category"><option value="all">ВСЁ</option></select>
+          </label>
+          <div class="map-coordinate-tools">
+            <span data-i18n="map.coordinates">ПОИСК ПО КООРДИНАТАМ</span>
+            <div class="map-coordinate-inputs">
+              <label><span>X</span><input id="map-coordinate-x" type="number" step="1" placeholder="X" aria-label="X coordinate"></label>
+              <label><span>Z</span><input id="map-coordinate-z" type="number" step="1" placeholder="Z" aria-label="Z coordinate"></label>
+              <button class="button button-secondary" id="map-go-coordinates" type="button" data-i18n="map.go">НАЙТИ</button>
+            </div>
+          </div>
+        </div>
         <div class="map-frame" id="map-frame">
           <div class="map-placeholder">
             <img src="assets/icons/map.svg" alt="" width="58" height="58">
-            <strong>КАРТА НЕ ОПУБЛИКОВАНА</strong>
-            <span>Укажи seed и размер карты в config.js, либо добавь прямую ссылку на изображение.</span>
+            <strong data-i18n="map.noMapTitle">КАРТА НЕ ОПУБЛИКОВАНА</strong>
+            <span data-i18n="map.noMapHint">Укажи seed и размер карты в config.js, либо добавь прямую ссылку на изображение.</span>
           </div>
         </div>
         <div class="map-meta">
-          <div><small>SEED</small><strong id="map-seed">НЕИЗВЕСТЕН</strong></div>
-          <div><small>РАЗМЕР</small><strong id="map-size">—</strong></div>
-          <a id="map-open" class="text-link" href="#" target="_blank" rel="noopener" hidden>ОТКРЫТЬ КАРТУ <span>↗</span></a>
+          <div><small data-i18n="map.seed">SEED</small><strong id="map-seed">НЕИЗВЕСТЕН</strong></div>
+          <div><small data-i18n="map.size">РАЗМЕР</small><strong id="map-size">—</strong></div>
+          <div><small data-i18n="map.markerCount">МЕТОК</small><strong id="map-marker-count">0</strong></div>
+          <a id="map-open" class="text-link" href="#" target="_blank" rel="noopener" hidden data-i18n="map.open">ОТКРЫТЬ КАРТУ ↗</a>
         </div>
         <div class="map-selection" id="map-selection" aria-live="polite">Метки и зоны можно добавить через config.js.</div>
+        <div class="map-marker-list" id="map-markers-list"></div>
+        <button class="map-copy-coordinates" id="map-copy-coordinates" type="button" hidden data-i18n="map.copyCoordinates">КОПИРОВАТЬ КООРДИНАТЫ</button>
       </article>
     </section>
 
     <section class="section-block" id="gallery-section" data-section-key="gallery">
-      <div class="section-heading"><div><span class="section-index">04</span><h2>ГАЛЕРЕЯ СЕРВЕРА</h2></div><span class="section-kicker">FIELD REPORTS</span></div>
+      <div class="section-heading"><div><span class="section-index">04</span><h2 data-i18n="gallery.title">ГАЛЕРЕЯ СЕРВЕРА</h2></div><span class="section-kicker">FIELD REPORTS</span></div>
       <div class="gallery-grid" id="gallery-grid">
         <div class="panel empty-panel">Добавь скриншоты в массив <code>gallery</code> в config.js.</div>
       </div>
@@ -92,14 +126,14 @@
 
     <section class="section-block split-panels" id="wipe-events-block" data-section-key="wipe-events">
       <article id="wipe-section">
-        <div class="section-heading"><div><span class="section-index">05</span><h2>ИСТОРИЯ ВАЙПОВ</h2></div></div>
-        <div class="panel wipe-countdown" id="wipe-countdown"><span>ДО СЛЕДУЮЩЕГО ВАЙПА</span><strong id="wipe-timer">НЕ УКАЗАН</strong><small id="wipe-date"></small></div>
+        <div class="section-heading"><div><span class="section-index">05</span><h2 data-i18n="wipe.title">ИСТОРИЯ ВАЙПОВ</h2></div></div>
+        <div class="panel wipe-countdown" id="wipe-countdown"><span data-i18n="wipe.next">ДО СЛЕДУЮЩЕГО ВАЙПА</span><strong id="wipe-timer">НЕ УКАЗАН</strong><small id="wipe-date"></small></div>
         <div class="panel data-panel" id="wipe-history">
           <p class="muted">История появится после добавления дат вайпов в config.js.</p>
         </div>
       </article>
       <article id="events-section">
-        <div class="section-heading"><div><span class="section-index">06</span><h2>СОБЫТИЯ МИРА</h2></div></div>
+        <div class="section-heading"><div><span class="section-index">06</span><h2 data-i18n="events.title">СОБЫТИЯ МИРА</h2></div></div>
         <div class="panel data-panel" id="events-list"></div>
         <p class="micro-note">События в Rust запускаются динамически. Без серверного плагина публичный API не сообщает, какое событие активно прямо сейчас.</p>
       </article>
@@ -107,48 +141,48 @@
 
     <section class="section-block split-panels" id="community-block" data-section-key="community">
       <article id="leaderboard-section">
-        <div class="section-heading"><div><span class="section-index">09</span><h2>ТАБЛИЦА ЛИДЕРОВ</h2></div><span class="section-kicker">TOP PLAYERS</span></div>
+        <div class="section-heading"><div><span class="section-index">09</span><h2 data-i18n="leaderboard.title">ТАБЛИЦА ЛИДЕРОВ</h2></div><span class="section-kicker">TOP PLAYERS</span></div>
         <div class="panel data-panel" id="leaderboard-list"><p class="muted">Таблица лидеров пока не заполнена.</p></div>
       </article>
       <article id="news-section">
-        <div class="section-heading"><div><span class="section-index">10</span><h2>НОВОСТИ СЕРВЕРА</h2></div><span class="section-kicker">LATEST NEWS</span></div>
+        <div class="section-heading"><div><span class="section-index">10</span><h2 data-i18n="news.title">НОВОСТИ СЕРВЕРА</h2></div><span class="section-kicker">LATEST NEWS</span></div>
         <div class="panel data-panel" id="news-list"><p class="muted">Новостей пока нет.</p></div>
       </article>
     </section>
 
     <section class="section-block" id="uptime-section" data-section-key="uptime">
-      <div class="section-heading"><div><span class="section-index">11</span><h2>ДОСТУПНОСТЬ СЕРВЕРА</h2></div><span class="section-kicker">LOCAL MONITORING / 24H</span></div>
+      <div class="section-heading"><div><span class="section-index">11</span><h2 data-i18n="uptime.title">ДОСТУПНОСТЬ СЕРВЕРА</h2></div><span class="section-kicker">LOCAL MONITORING / 24H</span></div>
       <div class="panel uptime-grid">
-        <div><small>НАБЛЮДАЕМЫЙ UPTIME</small><strong id="uptime-percent">—</strong></div>
-        <div><small>СРЕДНИЙ ОТКЛИК API</small><strong id="uptime-latency">—</strong></div>
-        <div><small>ПРОВЕРОК ЗА 24 ЧАСА</small><strong id="uptime-checks">0</strong></div>
+        <div><small data-i18n="uptime.percent">НАБЛЮДАЕМЫЙ UPTIME</small><strong id="uptime-percent">—</strong></div>
+        <div><small data-i18n="uptime.latency">СРЕДНИЙ ОТКЛИК API</small><strong id="uptime-latency">—</strong></div>
+        <div><small data-i18n="uptime.checks">ПРОВЕРОК ЗА 24 ЧАСА</small><strong id="uptime-checks">0</strong></div>
       </div>
       <p class="micro-note">Расчёт ведётся локально в браузере посетителя и только пока страница открыта. Это не глобальная статистика сервера.</p>
     </section>
 
     <section class="section-block" id="rules-section" data-section-key="rules" hidden>
-      <div class="section-heading"><div><span class="section-index">07</span><h2>ПРАВИЛА СЕРВЕРА</h2></div></div>
+      <div class="section-heading"><div><span class="section-index">07</span><h2 data-i18n="rules.title">ПРАВИЛА СЕРВЕРА</h2></div></div>
       <div class="rules-list" id="rules-list"></div>
     </section>
 
     <section class="section-block" id="team-section" data-section-key="team" hidden>
-      <div class="section-heading"><div><span class="section-index">08</span><h2>КОМАНДА</h2></div></div>
+      <div class="section-heading"><div><span class="section-index">08</span><h2 data-i18n="team.title">КОМАНДА</h2></div></div>
       <div class="team-grid" id="team-grid"></div>
     </section>
 
     <section class="section-block admin-section" id="admin-section" data-section-key="editor">
-      <div class="section-heading"><div><span class="section-index">12</span><h2>УПРАВЛЕНИЕ ШАБЛОНОМ</h2></div><button class="button button-secondary" id="admin-toggle" type="button" aria-expanded="false">ОТКРЫТЬ РЕДАКТОР</button></div>
+      <div class="section-heading"><div><span class="section-index">12</span><h2 data-i18n="admin.title">УПРАВЛЕНИЕ ШАБЛОНОМ</h2></div><button class="button button-secondary" id="admin-toggle" type="button" aria-expanded="false" data-i18n="admin.open">ОТКРЫТЬ РЕДАКТОР</button></div>
       <div class="panel admin-panel" id="admin-panel" hidden>
         <p class="muted">Локальный редактор конфигурации. Изменения сохраняются только в этом браузере. Чтобы опубликовать их для всех посетителей, скачай config.js и замени файл в своём репозитории.</p>
-        <label for="config-editor">КОНФИГУРАЦИЯ JSON</label>
+        <label for="config-editor" data-i18n="admin.configLabel">КОНФИГУРАЦИЯ JSON</label>
         <textarea id="config-editor" rows="18" spellcheck="false"></textarea>
         <div class="admin-actions">
-          <button class="button button-primary" id="admin-apply" type="button">ПРИМЕНИТЬ ЛОКАЛЬНО</button>
-          <button class="button button-secondary" id="admin-download" type="button">СКАЧАТЬ CONFIG.JS</button>
-          <button class="button button-secondary" id="admin-download-json" type="button">СКАЧАТЬ JSON</button>
-          <button class="button button-secondary" id="admin-import-trigger" type="button">ИМПОРТИРОВАТЬ JSON</button>
+          <button class="button button-primary" id="admin-apply" type="button" data-i18n="admin.apply">ПРИМЕНИТЬ ЛОКАЛЬНО</button>
+          <button class="button button-secondary" id="admin-download" type="button" data-i18n="admin.downloadJs">СКАЧАТЬ CONFIG.JS</button>
+          <button class="button button-secondary" id="admin-download-json" type="button" data-i18n="admin.downloadJson">СКАЧАТЬ JSON</button>
+          <button class="button button-secondary" id="admin-import-trigger" type="button" data-i18n="admin.import">ИМПОРТИРОВАТЬ JSON</button>
           <input id="admin-import" type="file" accept=".json,application/json" hidden>
-          <button class="button button-secondary" id="admin-reset" type="button">СБРОСИТЬ ЛОКАЛЬНЫЕ ИЗМЕНЕНИЯ</button>
+          <button class="button button-secondary" id="admin-reset" type="button" data-i18n="admin.reset">СБРОСИТЬ ЛОКАЛЬНЫЕ ИЗМЕНЕНИЯ</button>
         </div>
         <p class="micro-note" id="admin-message" aria-live="polite"></p>
       </div>
