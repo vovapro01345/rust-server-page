@@ -128,3 +128,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .map-marker{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;padding:0;border:2px solid #fff;background:#d65b34;border-radius:50%;box-shadow:0 0 0 4px #d65b3440,0 1px 5px #000;cursor:pointer}
 .map-marker:hover,.map-marker:focus-visible{background:#fff;outline:2px solid #d65b34;outline-offset:3px}
 .map-selection{padding:10px 5px 2px;color:var(--muted);font-size:11px;line-height:1.5;border-top:1px solid var(--line);margin-top:10px}
+
+
+/* Notice: this project is a reusable template for Rust server owners. */
+.template-notice{display:flex;flex-direction:column;gap:7px;margin:0 0 18px;padding:15px 18px;border-left:3px solid var(--accent);background:linear-gradient(100deg,rgba(198,83,45,.13),rgba(198,83,45,.035));}
+.template-notice strong{font-size:11px;letter-spacing:.12em;color:var(--accent-hi);}
+.template-notice span{font-size:12px;line-height:1.6;color:var(--muted);}
+@media(min-width:760px){.template-notice{flex-direction:row;align-items:center;justify-content:space-between;gap:24px}.template-notice span{max-width:680px;text-align:right}}
