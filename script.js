@@ -375,6 +375,10 @@
       const canvas = frame.querySelector(".map-canvas");
       let mapScale = 1, mapX = 0, mapY = 0, drag = null;
       const applyMapTransform = () => {
+        const maxX = canvas.offsetWidth * (mapScale - 1) / 2;
+        const maxY = canvas.offsetHeight * (mapScale - 1) / 2;
+        mapX = Math.max(-maxX, Math.min(maxX, mapX));
+        mapY = Math.max(-maxY, Math.min(maxY, mapY));
         canvas.style.transform = "translate(" + mapX + "px," + mapY + "px) scale(" + mapScale + ")";
       };
       frame.querySelectorAll("[data-map-zoom]").forEach((button) => {
@@ -387,7 +391,7 @@
         });
       });
       frame.addEventListener("pointerdown", (event) => {
-        if (event.target.closest(".map-controls") || event.target.closest(".map-marker")) return;
+        if (mapScale <= 1 || event.target.closest(".map-controls") || event.target.closest(".map-marker")) return;
         drag = { x: event.clientX, y: event.clientY, mapX, mapY };
         frame.setPointerCapture(event.pointerId);
       });
