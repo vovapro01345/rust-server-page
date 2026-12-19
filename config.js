@@ -9,6 +9,19 @@ window.SERVER_CONFIG = {
   description: "Демонстрационная конфигурация. Адрес long.eueast.rustoria.co:28010 используется только как пример подключения. Замените его на адрес своего сервера.",
   refreshInterval: 60,
 
+  // Список серверов для переключателя. Добавляй новые объекты с уникальным id.
+  servers: [
+    { id: "main", name: "Основной сервер", ip: "long.eueast.rustoria.co", port: 28010, description: "Демонстрационный сервер — замени адрес на свой.", wipeAt: "" }
+  ],
+  nextWipeAt: "", // ISO 8601, например 2027-01-01T18:00:00Z
+
+  leaderboard: [
+    // { name: "PlayerName", score: 1250, metric: "часов" }
+  ],
+  news: [
+    // { title: "Открытие сервера", date: "2026-12-19", text: "Добро пожаловать!", url: "https://example.com" }
+  ],
+
   // Карта: заполни seed и размер текущей карты, если они известны.
   mapSeed: null,
   mapSize: 4750,
