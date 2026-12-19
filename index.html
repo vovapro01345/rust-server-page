@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Информационная страница для Rust-сервера">
+    <title>Rust Server | Информация</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="rust-bg" aria-hidden="true"></div>
+
+    <main class="container">
+        <header class="header">
+            <h1 class="logo">RUST</h1>
+            <p class="subtitle">SERVER INFORMATION</p>
+        </header>
+
+        <section class="server-card" id="server-card">
+            <div class="card-header">
+                <h2 id="server-name">Загрузка…</h2>
+                <span id="server-status" class="status loading">Проверка</span>
+            </div>
+
+            <div class="card-body">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">IP:PORT</span>
+                        <span id="server-address" class="value">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Игроки</span>
+                        <span id="players" class="value">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Карта</span>
+                        <span id="map" class="value">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Очередь</span>
+                        <span id="queue" class="value">—</span>
+                    </div>
+                </div>
+
+                <div class="progress-wrapper">
+                    <div class="progress-label">
+                        <span>Заполненность</span>
+                        <span id="players-ratio">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="players-progress" class="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <a id="connect-btn" class="connect-btn" href="#" target="_blank" rel="noopener">
+                    <span class="btn-icon">▶</span> ПОДКЛЮЧИТЬСЯ
+                </a>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <p>Данные предоставлены Steam Web API</p>
+            <p class="disclaimer">Информация может быть неполной в зависимости от настроек сервера</p>
+        </footer>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
