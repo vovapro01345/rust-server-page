@@ -1,0 +1,17 @@
+/* Локальные шрифты.
+   Положи сюда BarlowCondensed-SemiBold.woff2 и Barlow-Regular.woff2,
+   чтобы включить их без внешних CDN. До этого используются системные шрифты. */
+@font-face {
+  font-family: "RustCondensed";
+  src: url("./BarlowCondensed-SemiBold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "RustBody";
+  src: url("./Barlow-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
