@@ -3,7 +3,7 @@
    Простой service worker: cache-first для статики
    ============================================ */
 
-const CACHE_NAME = 'rust-server-v0.1';
+const CACHE_NAME = 'rust-server-v0.2';
 const ASSETS = [
     './',
     './index.html',
@@ -39,15 +39,21 @@ self.addEventListener('fetch', (event) => {
     if (!url.startsWith(self.location.origin)) return;
 
     event.respondWith(
-        caches.match(event.request).then(cached => {
-            if (cached) return cached;
-            return fetch(event.request).then(res => {
-                if (res.ok) {
-                    const clone = res.clone();
-                    caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
-                }
-                return res;
-            });
-        }).catch(() => caches.match('./index.html'))
+        const isDocument = event.request.mode === 'navigate';
+        const isAppCode = /\\.(?:js|css)$/.test(new URL(url).pathname);
+        const networkFirst = isDocument || isAppCode;
+        const cached = () => caches.match(event.request);
+        const updateCache = response => {
+            if (response && response.ok) {
+                const clone = response.clone();
+                caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+            }
+            return response;
+        };
+        event.respondWith(
+            networkFirst
+                ? fetch(event.request).then(updateCache).catch(() => cached().then(hit => hit || caches.match('./index.html')))
+                : cached().then(hit => hit || fetch(event.request).then(updateCache))
+        )
     );
 });
