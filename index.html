@@ -3,73 +3,100 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Информационная страница для Rust-сервера">
-    <title>Rust Server | Информация</title>
+    <meta name="description" content="Информационная страница Rust-сервера">
+    <title>Rust Server</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="rust-bg" aria-hidden="true"></div>
 
-    <main class="container">
-        <header class="header">
-            <h1 class="logo">RUST</h1>
-            <p class="subtitle">SERVER INFORMATION</p>
-        </header>
+<div class="hazard-stripe" aria-hidden="true"></div>
+<div class="bg-glow" aria-hidden="true"></div>
 
-        <section class="server-card" id="server-card">
-            <div class="card-header">
-                <h2 id="server-name">Загрузка…</h2>
-                <span id="server-status" class="status loading">Проверка</span>
+<main class="container">
+
+    <!-- HERO -->
+    <header class="hero">
+        <span class="hero-badge" id="hero-badge">SERVER</span>
+        <h1 class="logo">RUST</h1>
+        <h2 class="hero-name" id="server-name">Загрузка…</h2>
+        <p class="hero-desc" id="server-desc"></p>
+    </header>
+
+    <!-- ГЛАВНАЯ КАРТОЧКА -->
+    <section class="main-card rivets">
+        <div class="card-top">
+            <div class="status-badge loading" id="status-badge">
+                <span class="dot"></span>
+                <span id="status-text">Проверка…</span>
             </div>
-
-            <div class="card-body">
-                <div class="info-grid">
-                    <div class="info-item">
-                        <span class="label">IP:PORT</span>
-                        <span id="server-address" class="value">—</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="label">Игроки</span>
-                        <span id="players" class="value">—</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="label">Карта</span>
-                        <span id="map" class="value">—</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="label">Очередь</span>
-                        <span id="queue" class="value">—</span>
-                    </div>
-                </div>
-
-                <div class="progress-wrapper">
-                    <div class="progress-label">
-                        <span>Заполненность</span>
-                        <span id="players-ratio">0%</span>
-                    </div>
-                    <div class="progress-bar">
-                        <div id="players-progress" class="progress-fill" style="width: 0%"></div>
-                    </div>
-                </div>
-
-                <a id="connect-btn" class="connect-btn" href="#" target="_blank" rel="noopener">
-                    <span class="btn-icon">▶</span> ПОДКЛЮЧИТЬСЯ
-                </a>
+            <div class="players-display">
+                <span class="players-current" id="players">—</span>
+                <span class="players-sep">/</span>
+                <span class="players-max" id="max-players">—</span>
             </div>
-        </section>
+        </div>
 
-        <footer class="footer">
-            <p>Данные предоставлены Steam Web API</p>
-            <p class="disclaimer">Информация может быть неполной в зависимости от настроек сервера</p>
-        </footer>
-    </main>
+        <div class="progress-track">
+            <div class="progress-fill" id="progress"></div>
+        </div>
 
-    <script src="config.js"></script>
-    <script src="script.js"></script>
+        <div class="info-list">
+            <div class="info-row">
+                <span class="info-label">IP</span>
+                <span class="info-value mono" id="server-address">—</span>
+                <button class="copy-btn" id="copy-btn" aria-label="Копировать IP" title="Копировать">📋</button>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Карта</span>
+                <span class="info-value" id="map">—</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Очередь</span>
+                <span class="info-value" id="queue">0</span>
+            </div>
+        </div>
+
+        <a class="btn-connect" id="connect-btn" href="#">
+            <span class="btn-arrow">▶</span> ПОДКЛЮЧИТЬСЯ
+        </a>
+    </section>
+
+    <!-- ВАЙП -->
+    <section class="wipe-card" id="wipe-card">
+        <div class="wipe-icon">💥</div>
+        <div class="wipe-info">
+            <span class="wipe-label">Следующий вайп</span>
+            <span class="wipe-timer" id="wipe-timer">—</span>
+        </div>
+    </section>
+
+    <!-- ФИЧИ -->
+    <section class="features" id="features-grid"></section>
+
+    <!-- ССЫЛКИ -->
+    <section class="links" id="links-section">
+        <a class="link-card" id="discord-link" href="#" target="_blank" rel="noopener">
+            <span class="link-icon">💬</span>
+            <span class="link-body">
+                <span class="link-title">Discord</span>
+                <span class="link-desc">Присоединяйся к сообществу</span>
+            </span>
+            <span class="link-arrow">→</span>
+        </a>
+    </section>
+
+    <footer class="footer">
+        <p>Данные · Steam Web API</p>
+        <p class="disclaimer">Rust Server Page · MIT</p>
+    </footer>
+</main>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
