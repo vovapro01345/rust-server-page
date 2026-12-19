@@ -13,6 +13,7 @@ import subprocess
 import threading
 import time
 import webbrowser
+from urllib.parse import unquote, urlsplit
 
 ROOT = pathlib.Path(__file__).resolve().parent
 HOST = "0.0.0.0"
@@ -26,6 +27,23 @@ KEY_FILE = CERT_DIR / "localhost.key"
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def _blocked_path(self):
+        path = unquote(urlsplit(self.path).path).replace("\\\\", "/")
+        parts = [part for part in path.split("/") if part]
+        return any(part == ".git" or part == "certs" or part.startswith(".") for part in parts)
+
+    def do_GET(self):
+        if self._blocked_path():
+            self.send_error(404)
+            return
+        super().do_GET()
+
+    def do_HEAD(self):
+        if self._blocked_path():
+            self.send_error(404)
+            return
+        super().do_HEAD()
 
     def log_message(self, fmt, *args):
         print("[HTTP]", fmt % args)
