@@ -26,6 +26,52 @@
     } catch { return ""; }
   }
 
+  function setupBranding() {
+    const branding = cfg.branding && typeof cfg.branding === "object" ? cfg.branding : {};
+    const validColor = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+    if (validColor(branding.accent)) document.documentElement.style.setProperty("--accent", branding.accent);
+    if (validColor(branding.accentLight)) document.documentElement.style.setProperty("--accent2", branding.accentLight);
+    if (typeof branding.pageTitle === "string" && branding.pageTitle.trim()) {
+      document.title = branding.pageTitle.trim();
+    }
+    const logo = safeUrl(branding.logoUrl);
+    if (logo) $("brand-logo").src = logo;
+  }
+
+  function setupSections() {
+    const visibility = cfg.sections && typeof cfg.sections === "object" ? cfg.sections : {};
+    const sectionIds = {
+      status: "status-section", map: "map-section", gallery: "gallery-section",
+      wipe: "wipe-section", events: "events-section", leaderboard: "leaderboard-section",
+      news: "news-section", uptime: "uptime-section", rules: "rules-section",
+      team: "team-section", editor: "admin-section", links: "links-section"
+    };
+
+    Object.entries(sectionIds).forEach(([key, id]) => {
+      const element = $(id);
+      if (element && visibility[key] === false) element.hidden = true;
+    });
+
+    const wipeGroup = $("wipe-events-block");
+    if ($("wipe-section").hidden && $("events-section").hidden) wipeGroup.hidden = true;
+    const communityGroup = $("community-block");
+    if ($("leaderboard-section").hidden && $("news-section").hidden) communityGroup.hidden = true;
+
+    const main = document.querySelector("main");
+    const sections = Array.from(main.children).filter((element) => element.dataset.sectionKey);
+    const byKey = new Map(sections.map((element) => [element.dataset.sectionKey, element]));
+    const requestedOrder = Array.isArray(cfg.sectionOrder) ? cfg.sectionOrder : [];
+    const ordered = [];
+    requestedOrder.forEach((key) => {
+      const element = byKey.get(String(key));
+      if (element && !ordered.includes(element)) ordered.push(element);
+    });
+    sections.forEach((element) => {
+      if (!ordered.includes(element)) ordered.push(element);
+    });
+    ordered.forEach((element) => main.appendChild(element));
+  }
+
   function init() {
     // Локальный override должен применяться до проверки адреса сервера:
     // это позволяет восстановить страницу даже при пустом базовом config.js.
@@ -36,6 +82,7 @@
     $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
     $("server-name").textContent = cfg.serverName || cfg.description || "Rust Server";
     $("server-desc").textContent = cfg.description || "Страница игрового сервера.";
+    setupBranding();
     setupTheme();
     setupCopy();
     setupLinks();
@@ -51,6 +98,8 @@
     setupRules();
     setupTeam();
     setupLightbox();
+    setupSections();
+    setupManualRefresh();
     renderHistory();
     lastStatus = loadCachedStatus();
     restoreCachedStatus();
@@ -216,6 +265,11 @@
       host.innerHTML = '<p class="muted">Добавь публикации в массив news в config.js.</p>';
       return;
     }
+    items.sort((a, b) => {
+      const dateA = Date.parse(a.date || "") || 0;
+      const dateB = Date.parse(b.date || "") || 0;
+      return dateB - dateA;
+    });
     host.innerHTML = items.map((item) => {
       const url = safeUrl(item.url);
       const title = escapeHTML(item.title || "Новость");
@@ -573,7 +627,7 @@
     }
     host.innerHTML = events.map((event) =>
       '<div class="event-row"><span class="event-marker"></span><div><strong>' + escapeHTML(event.name) +
-      '</strong><small>' + escapeHTML(event.description || "Игровое событие Rust") + '</small></div><span class="event-state">В МИРЕ</span></div>'
+      '</strong><small>' + escapeHTML(event.description || "Игровое событие Rust") + '</small></div><span class="event-state">СПРАВКА</span></div>'
     ).join("");
   }
 
@@ -734,6 +788,20 @@
       window.clearTimeout(timeout);
       if (requestId === requestSequence) activeRequestController = null;
     }
+  }
+
+  function setupManualRefresh() {
+    const button = $("refresh-status");
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      button.textContent = "ПРОВЕРКА…";
+      try {
+        await updateStatus();
+      } finally {
+        button.disabled = false;
+        button.textContent = "↻ ОБНОВИТЬ";
+      }
+    });
   }
 
   function setStatus(state, label) {
