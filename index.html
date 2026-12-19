@@ -1,173 +1,130 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Информационная страница Rust-сервера">
-    <meta name="theme-color" content="#ce422b">
-    <title>Rust Server</title>
-
-    <link rel="manifest" href="manifest.json">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b94b2c">
+  <meta name="description" content="Информация о Rust-сервере: статус, карта, вайпы и события.">
+  <title>Rust Server</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icons/server.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="top-hazard" aria-hidden="true"></div>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="На главную">
+      <img src="assets/icons/server.svg" alt="" width="34" height="34">
+      <span>RUST<span class="brand-accent">/</span>SERVER</span>
+    </a>
+    <div class="header-actions">
+      <span class="live-indicator"><i id="live-dot"></i><span id="header-status">ПОДКЛЮЧЕНИЕ</span></span>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="Переключить тему" title="Переключить тему">
+        <img src="assets/icons/theme.svg" alt="" width="19" height="19">
+      </button>
+    </div>
+  </header>
 
-<div class="hazard-stripe" aria-hidden="true"></div>
-<div class="bg-glow" aria-hidden="true"></div>
-
-<!-- Тумблер темы -->
-<button class="theme-toggle" id="theme-toggle" aria-label="Переключить тему" title="Сменить тему">
-    <span class="theme-icon">🌙</span>
-</button>
-
-<main class="container">
-
-    <!-- HERO -->
-    <header class="hero">
-        <span class="hero-badge" id="hero-badge">SERVER</span>
-        <h1 class="logo">RUST</h1>
-        <h2 class="hero-name" id="server-name">Загрузка…</h2>
-        <p class="hero-desc" id="server-desc"></p>
-        <div class="hero-meta">
-            <span class="meta-chip" id="ping-chip" hidden>⚡ — ms</span>
-            <button class="meta-chip meta-btn" id="share-btn" title="Поделиться">📤 Поделиться</button>
+  <main class="wrap">
+    <section class="hero panel">
+      <div class="hero-copy">
+        <div class="eyebrow"><span id="hero-badge">COMMUNITY SERVER</span><span class="eyebrow-line"></span><span>EST. RUST</span></div>
+        <h1 id="server-name">Загрузка сервера</h1>
+        <p id="server-desc">Получаем актуальный статус…</p>
+        <div class="hero-actions">
+          <a class="button button-primary" id="connect-btn" href="#"><span>ПОДКЛЮЧИТЬСЯ</span><span aria-hidden="true">→</span></a>
+          <button class="button button-secondary" id="copy-btn" type="button">КОПИРОВАТЬ IP</button>
         </div>
-    </header>
-
-    <!-- ГЛАВНАЯ КАРТОЧКА -->
-    <section class="main-card rivets">
-        <div class="card-top">
-            <div class="status-badge loading" id="status-badge">
-                <span class="dot"></span>
-                <span id="status-text">Проверка…</span>
-            </div>
-            <div class="players-display">
-                <span class="players-current" id="players">—</span>
-                <span class="players-sep">/</span>
-                <span class="players-max" id="max-players">—</span>
-            </div>
-        </div>
-
-        <div class="progress-track">
-            <div class="progress-fill" id="progress"></div>
-        </div>
-
-        <div class="info-list">
-            <div class="info-row">
-                <span class="info-label">IP</span>
-                <span class="info-value mono" id="server-address">—</span>
-                <button class="copy-btn" id="copy-btn" aria-label="Копировать IP" title="Копировать">📋</button>
-            </div>
-            <div class="info-row">
-                <span class="info-label">Карта</span>
-                <span class="info-value" id="map">—</span>
-            </div>
-            <div class="info-row">
-                <span class="info-label">Очередь</span>
-                <span class="info-value" id="queue">0</span>
-            </div>
-        </div>
-
-        <a class="btn-connect" id="connect-btn" href="#">
-            <span class="btn-arrow">▶</span> ПОДКЛЮЧИТЬСЯ
-        </a>
+      </div>
+      <div class="hero-stamp" aria-hidden="true"><span>NO</span><strong>SAFE</strong><span>ZONE</span></div>
     </section>
 
-    <!-- СПАРКЛАЙН + QR -->
-    <section class="split-section">
-        <div class="sparkline-card">
-            <div class="sparkline-header">
-                <span class="sparkline-title">📈 Онлайн за 24ч</span>
-                <span class="sparkline-max" id="spark-max">—</span>
-            </div>
-            <div class="sparkline-wrap" id="sparkline"></div>
-            <div class="sparkline-footer">
-                <span>−24ч</span>
-                <span>сейчас</span>
-            </div>
+    <section class="overview-grid">
+      <article class="panel stat-panel">
+        <div class="panel-heading"><span>СОСТОЯНИЕ СЕРВЕРА</span><span class="panel-code">01 / STATUS</span></div>
+        <div class="status-line"><span class="status-dot" id="status-dot"></span><strong id="status-text">Проверка…</strong><span class="api-latency" id="api-latency">API —</span></div>
+        <div class="player-count"><strong id="players">—</strong><span>/</span><span id="max-players">—</span><small>ИГРОКОВ ОНЛАЙН</small></div>
+        <div class="progress-track"><div id="progress" class="progress-fill"></div></div>
+        <div class="stat-details">
+          <div><small>АДРЕС</small><strong id="server-address">—</strong></div>
+          <div><small>КАРТА</small><strong id="map-name">—</strong></div>
+          <div><small>ОЧЕРЕДЬ</small><strong id="queue">—</strong></div>
         </div>
-        <div class="qr-card">
-            <img id="qr-img" alt="QR код для подключения" loading="lazy">
-            <span class="qr-caption">QR · подключение</span>
+      </article>
+      <article class="panel chart-panel">
+        <div class="panel-heading"><span>ИСТОРИЯ ОНЛАЙНА</span><span class="panel-code">02 / 24H</span></div>
+        <div class="chart-summary"><strong id="chart-current">—</strong><span>игроков сейчас</span></div>
+        <div id="online-chart" class="online-chart"><p class="muted">Собираем первые измерения…</p></div>
+        <div class="chart-footer"><span>24 ЧАСА НАЗАД</span><span id="chart-peak">ПИК: —</span><span>СЕЙЧАС</span></div>
+        <p class="micro-note">История хранится локально в браузере этого устройства.</p>
+      </article>
+    </section>
+
+    <section class="section-block">
+      <div class="section-heading"><div><span class="section-index">03</span><h2>КАРТА МИРА</h2></div><span class="section-kicker">WORLD INTEL</span></div>
+      <article class="panel map-panel">
+        <div class="map-frame" id="map-frame">
+          <div class="map-placeholder">
+            <img src="assets/icons/map.svg" alt="" width="58" height="58">
+            <strong>КАРТА НЕ ОПУБЛИКОВАНА</strong>
+            <span>Укажи seed и размер карты в config.js, либо добавь прямую ссылку на изображение.</span>
+          </div>
         </div>
-    </section>
-
-    <!-- ВАЙП -->
-    <section class="wipe-card" id="wipe-card">
-        <div class="wipe-icon">💥</div>
-        <div class="wipe-info">
-            <span class="wipe-label">Следующий вайп</span>
-            <span class="wipe-timer" id="wipe-timer">—</span>
-            <span class="wipe-since" id="wipe-since">—</span>
+        <div class="map-meta">
+          <div><small>SEED</small><strong id="map-seed">НЕИЗВЕСТЕН</strong></div>
+          <div><small>РАЗМЕР</small><strong id="map-size">—</strong></div>
+          <a id="map-open" class="text-link" href="#" target="_blank" rel="noopener" hidden>ОТКРЫТЬ КАРТУ <span>↗</span></a>
         </div>
+      </article>
     </section>
 
-    <!-- ФИЧИ -->
-    <section class="features" id="features-grid"></section>
-
-    <!-- ГАЛЕРЕЯ -->
-    <section class="gallery-section" id="gallery-section" hidden>
-        <h3 class="section-title">🖼️ Скриншоты</h3>
-        <div class="gallery-grid" id="gallery-grid"></div>
+    <section class="section-block">
+      <div class="section-heading"><div><span class="section-index">04</span><h2>ГАЛЕРЕЯ СЕРВЕРА</h2></div><span class="section-kicker">FIELD REPORTS</span></div>
+      <div class="gallery-grid" id="gallery-grid">
+        <div class="panel empty-panel">Добавь скриншоты в массив <code>gallery</code> в config.js.</div>
+      </div>
     </section>
 
-    <!-- ПРАВИЛА -->
-    <section class="rules-section" id="rules-section" hidden>
-        <h3 class="section-title">📜 Правила сервера</h3>
-        <div class="rules-list" id="rules-list"></div>
+    <section class="section-block split-panels">
+      <article>
+        <div class="section-heading"><div><span class="section-index">05</span><h2>ИСТОРИЯ ВАЙПОВ</h2></div></div>
+        <div class="panel data-panel" id="wipe-history">
+          <p class="muted">История появится после добавления дат вайпов в config.js.</p>
+        </div>
+      </article>
+      <article>
+        <div class="section-heading"><div><span class="section-index">06</span><h2>СОБЫТИЯ МИРА</h2></div></div>
+        <div class="panel data-panel" id="events-list"></div>
+        <p class="micro-note">События в Rust запускаются динамически. Без серверного плагина публичный API не сообщает, какое событие активно прямо сейчас.</p>
+      </article>
     </section>
 
-    <!-- КОМАНДА -->
-    <section class="team-section" id="team-section" hidden>
-        <h3 class="section-title">👥 Команда</h3>
-        <div class="team-grid" id="team-grid"></div>
+    <section class="section-block" id="rules-section" hidden>
+      <div class="section-heading"><div><span class="section-index">07</span><h2>ПРАВИЛА СЕРВЕРА</h2></div></div>
+      <div class="rules-list" id="rules-list"></div>
     </section>
 
-    <!-- ССЫЛКИ -->
-    <section class="links" id="links-section">
-        <a class="link-card link-discord" id="discord-link" href="#" target="_blank" rel="noopener">
-            <span class="link-icon">💬</span>
-            <span class="link-body">
-                <span class="link-title">Discord</span>
-                <span class="link-desc">Присоединяйся к сообществу</span>
-            </span>
-            <span class="link-arrow">→</span>
-        </a>
-        <a class="link-card link-donate" id="donate-link" href="#" target="_blank" rel="noopener">
-            <span class="link-icon">💰</span>
-            <span class="link-body">
-                <span class="link-title">Поддержать сервер</span>
-                <span class="link-desc">Помоги оплатить хостинг</span>
-            </span>
-            <span class="link-arrow">→</span>
-        </a>
-        <a class="link-card link-apply" id="apply-link" href="#" target="_blank" rel="noopener">
-            <span class="link-icon">📝</span>
-            <span class="link-body">
-                <span class="link-title">Заявка в клан</span>
-                <span class="link-desc">Присоединись к команде</span>
-            </span>
-            <span class="link-arrow">→</span>
-        </a>
+    <section class="section-block" id="team-section" hidden>
+      <div class="section-heading"><div><span class="section-index">08</span><h2>КОМАНДА</h2></div></div>
+      <div class="team-grid" id="team-grid"></div>
     </section>
 
-    <footer class="footer">
-        <p>Данные · Steam Web API</p>
-        <p class="disclaimer">Rust Server Page · MIT</p>
-    </footer>
-</main>
+    <section class="link-grid" id="links-section">
+      <a class="panel link-card" id="discord-link" href="#" target="_blank" rel="noopener"><strong>DISCORD</strong><span>СООБЩЕСТВО ↗</span></a>
+      <a class="panel link-card" id="donate-link" href="#" target="_blank" rel="noopener"><strong>ПОДДЕРЖАТЬ</strong><span>ПОДДЕРЖКА СЕРВЕРА ↗</span></a>
+      <a class="panel link-card" id="apply-link" href="#" target="_blank" rel="noopener"><strong>ЗАЯВКА</strong><span>ПРИСОЕДИНИТЬСЯ ↗</span></a>
+    </section>
+  </main>
 
-<!-- Лайтбокс для галереи -->
-<div class="lightbox" id="lightbox" hidden>
-    <button class="lightbox-close" id="lightbox-close" aria-label="Закрыть">✕</button>
+  <footer class="wrap site-footer"><span>RUST SERVER PAGE</span><span>НЕОФИЦИАЛЬНАЯ СТРАНИЦА СЕРВЕРА</span></footer>
+
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Просмотр изображения">
+    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Закрыть просмотр">×</button>
     <img id="lightbox-img" alt="">
-</div>
+  </div>
 
-<script src="config.js"></script>
-<script src="script.js"></script>
+  <script src="config.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
