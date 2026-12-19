@@ -688,15 +688,31 @@
         signal: controller.signal
       });
 
-      if (!response.ok) {
-        throw new Error("ServerStats HTTP " + response.status);
-      }
-
       let payload;
       try {
         payload = await response.json();
       } catch {
+        if (!response.ok) {
+          const error = new Error("ServerStats HTTP " + response.status + " (ответ не JSON)");
+          error.status = response.status;
+          throw error;
+        }
         throw new Error("ServerStats вернул невалидный JSON");
+      }
+
+      if (!response.ok) {
+        const code = typeof payload?.error === "string"
+          ? payload.error
+          : (payload?.error && typeof payload.error === "object" ? payload.error.code : "");
+        const providerMessage = payload?.message ||
+          (payload?.error && typeof payload.error === "object" ? payload.error.message : "");
+        const message = response.status === 403 && code === "cross_origin"
+          ? "ServerStats отклонил запрос с этого домена (cross_origin, HTTP 403). Нужен собственный HTTP-прокси."
+          : (providerMessage || ("ServerStats HTTP " + response.status));
+        const error = new Error(message);
+        error.status = response.status;
+        error.code = code || "";
+        throw error;
       }
 
       // Некоторые версии API оборачивают полезные данные в поле data.
@@ -778,7 +794,10 @@
     } catch (error) {
       if (requestId !== requestSequence || requestedServer !== statusCacheKey()) return;
       console.warn("Не удалось получить статус сервера:", error);
-      $("api-latency").textContent = error.name === "AbortError" ? "ТАЙМ-АУТ API" : "API НЕДОСТУПЕН";
+      $("api-latency").textContent = error.status
+        ? "API HTTP " + error.status + (error.code ? " · " + String(error.code).toUpperCase() : "")
+        : (error.name === "AbortError" ? "ТАЙМ-АУТ API" : "API НЕДОСТУПЕН");
+      $("last-checked").textContent = error.message || "Не удалось получить статус API.";
       if (lastStatus) {
         setStatus("stale", "НЕТ ОБНОВЛЕНИЯ");
       } else {
