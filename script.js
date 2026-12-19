@@ -232,7 +232,7 @@
     const message = $("admin-message");
     const getExportConfig = () => {
       const exported = JSON.parse(editor.value);
-      return "window.SERVER_CONFIG = " + JSON.stringify(exported, null, 2) + ";\\n";
+      return "window.SERVER_CONFIG = " + JSON.stringify(exported, null, 2) + ";\n";
     };
     $("admin-toggle").addEventListener("click", () => {
       panel.hidden = !panel.hidden;
@@ -262,7 +262,7 @@
         link.href = URL.createObjectURL(blob);
         link.download = "config.js";
         link.click();
-        URL.revokeObjectURL(link.href);
+        window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         message.textContent = "Файл config.js подготовлен.";
       } catch (error) {
         message.textContent = "Ошибка JSON: " + error.message;
