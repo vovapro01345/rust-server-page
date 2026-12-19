@@ -1,453 +1,314 @@
-/* ============================================
-   rust-server-page — script.js
-   Данные: ServerStats API (без ключа, CORS открыт)
-   ============================================ */
+(() => {
+  "use strict";
 
-(async function init() {
-    const cfg = typeof SERVER_CONFIG !== 'undefined' ? SERVER_CONFIG : {};
-    const HISTORY_KEY = 'rust-server-history-' + cfg.ip;
-    const THEME_KEY = 'rust-server-theme';
-    const HISTORY_MAX = 144;          // ~24ч при шаге 10 мин
-    const HISTORY_STEP_MS = 600_000;  // 10 минут
-    let isFetching = false;
-    let hasSuccessfulResponse = false;
+  const cfg = window.SERVER_CONFIG || {};
+  const $ = (id) => document.getElementById(id);
+  const historyKey = "rust-page-history:" + (cfg.ip || "server");
+  const historyWindow = 24 * 60 * 60 * 1000;
+  const sampleInterval = 10 * 60 * 1000;
+  let fetching = false;
+  let lastStatus = null;
 
-    // ---------- Проверка конфига ----------
-    if (!cfg.ip || cfg.ip === "YOUR_SERVER_IP") {
-        showError("IP не указан", "Укажите IP сервера в config.js");
-        return;
+  const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+
+  function safeUrl(value) {
+    try {
+      const url = new URL(value, location.href);
+      return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+    } catch { return ""; }
+  }
+
+  function init() {
+    if (!cfg.ip || !cfg.port) {
+      setStatus("offline", "НЕ НАСТРОЕНО");
+      $("server-name").textContent = "Настрой config.js";
+      $("server-desc").textContent = "Укажи адрес и порт сервера.";
+      return;
     }
 
-    // ---------- Тема ----------
+    $("server-address").textContent = cfg.ip + ":" + cfg.port;
+    $("connect-btn").href = "steam://connect/" + cfg.ip + ":" + cfg.port;
+    $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
+    $("server-name").textContent = cfg.serverName || cfg.description || "Rust Server";
+    $("server-desc").textContent = cfg.description || "Страница игрового сервера.";
     setupTheme();
-
-    // ---------- Статика ----------
-    document.getElementById("server-address").textContent = `${cfg.ip}:${cfg.port}`;
-    document.getElementById("connect-btn").href = `steam://connect/${cfg.ip}:${cfg.port}`;
-
-    if (cfg.badge) document.getElementById("hero-badge").textContent = cfg.badge;
-    if (cfg.description) document.getElementById("server-desc").textContent = cfg.description;
-
-    // ---------- QR ----------
-    setupQr();
-
-    // ---------- Фичи ----------
-    renderFeatures(cfg.features);
-
-    // ---------- Галерея ----------
-    renderGallery(cfg.gallery);
-
-    // ---------- Правила ----------
-    renderRules(cfg.rules);
-
-    // ---------- Команда ----------
-    renderTeam(cfg.team);
-
-    // ---------- Ссылки ----------
+    setupCopy();
     setupLinks();
+    setupGallery();
+    setupMap();
+    setupWipeHistory();
+    setupEvents();
+    setupRules();
+    setupTeam();
+    setupLightbox();
+    renderHistory();
+    updateStatus();
+    window.setInterval(() => {
+      if (document.visibilityState === "visible") updateStatus();
+    }, Math.max(60, Number(cfg.refreshInterval) || 60) * 1000);
 
-    // ---------- Вайп ----------
-    if (cfg.wipeDay != null && cfg.wipeHour != null) {
-        updateWipe();
-        setInterval(updateWipe, 60_000);
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  }
+
+  function setupTheme() {
+    let saved = "";
+    try { saved = localStorage.getItem("rust-page-theme") || ""; } catch {}
+    if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    $("theme-toggle").addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("rust-page-theme", next); } catch {}
+    });
+  }
+
+  async function setupCopy() {
+    $("copy-btn").addEventListener("click", async () => {
+      const value = cfg.ip + ":" + cfg.port;
+      try {
+        await navigator.clipboard.writeText(value);
+        $("copy-btn").textContent = "СКОПИРОВАНО";
+      } catch {
+        $("copy-btn").textContent = value;
+      }
+      window.setTimeout(() => { $("copy-btn").textContent = "КОПИРОВАТЬ IP"; }, 1600);
+    });
+  }
+
+  function setupLinks() {
+    const links = [
+      ["discord-link", cfg.discord],
+      ["donate-link", cfg.donate],
+      ["apply-link", cfg.apply]
+    ];
+    let visible = 0;
+    for (const [id, value] of links) {
+      const el = $(id);
+      const url = safeUrl(value);
+      if (!url) { el.hidden = true; continue; }
+      el.href = url;
+      visible++;
+    }
+    $("links-section").hidden = visible === 0;
+  }
+
+  function setupMap() {
+    const frame = $("map-frame");
+    const seed = Number(cfg.mapSeed) || 0;
+    const size = Number(cfg.mapSize) || 0;
+    $("map-seed").textContent = seed ? String(seed) : "НЕИЗВЕСТЕН";
+    $("map-size").textContent = size ? size + " м" : "—";
+
+    const image = safeUrl(cfg.mapImageUrl);
+    if (image) {
+      frame.innerHTML = '<img class="map-image" src="' + escapeHTML(image) + '" alt="Карта Rust" loading="lazy">';
+    }
+    if (seed > 0 && size > 0) {
+      const mapUrl = "https://rustmaps.com/map/" + encodeURIComponent(size + "_" + seed);
+      $("map-open").href = mapUrl;
+      $("map-open").hidden = false;
+    }
+  }
+
+  function setupGallery() {
+    const grid = $("gallery-grid");
+    const gallery = Array.isArray(cfg.gallery) ? cfg.gallery : [];
+    if (!gallery.length) return;
+    grid.innerHTML = gallery.map((item, index) => {
+      const src = safeUrl(typeof item === "string" ? item : item.src);
+      if (!src) return "";
+      const title = typeof item === "string" ? "Скриншот " + (index + 1) : (item.title || "Скриншот " + (index + 1));
+      return '<button class="gallery-item" type="button" data-src="' + escapeHTML(src) + '" aria-label="Открыть ' + escapeHTML(title) + '">' +
+        '<img src="' + escapeHTML(src) + '" alt="' + escapeHTML(title) + '" loading="lazy"><span>' + escapeHTML(title) + '</span></button>';
+    }).join("");
+    grid.querySelectorAll(".gallery-item").forEach((button) => {
+      button.addEventListener("click", () => openLightbox(button.dataset.src));
+    });
+  }
+
+  function setupLightbox() {
+    $("lightbox-close").addEventListener("click", closeLightbox);
+    $("lightbox").addEventListener("click", (event) => {
+      if (event.target === $("lightbox")) closeLightbox();
+    });
+    $("lightbox-img").addEventListener("click", (event) => event.stopPropagation());
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !$("lightbox").hidden) closeLightbox();
+    });
+  }
+
+  function openLightbox(src) {
+    $("lightbox-img").src = src;
+    $("lightbox").hidden = false;
+    document.body.classList.add("lightbox-open");
+    $("lightbox-close").focus();
+  }
+
+  function closeLightbox() {
+    $("lightbox").hidden = true;
+    $("lightbox-img").removeAttribute("src");
+    document.body.classList.remove("lightbox-open");
+  }
+
+  function setupWipeHistory() {
+    const host = $("wipe-history");
+    const entries = Array.isArray(cfg.wipeHistory) ? cfg.wipeHistory.slice() : [];
+    entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+    if (!entries.length) {
+      host.innerHTML = '<p class="muted">История пока не заполнена. Добавь реальные даты вайпов в <code>config.js</code>.</p>';
+      return;
+    }
+    host.innerHTML = entries.map((entry) => {
+      const date = new Date(entry.date);
+      const dateText = Number.isNaN(date.getTime()) ? "Дата не указана" :
+        new Intl.DateTimeFormat("ru-RU", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(date);
+      return '<div class="data-row"><span class="data-marker"></span><div><strong>' + escapeHTML(entry.label || "Вайп") +
+        '</strong><small>' + escapeHTML(dateText) + (entry.note ? " · " + escapeHTML(entry.note) : "") + '</small></div></div>';
+    }).join("");
+  }
+
+  function setupEvents() {
+    const host = $("events-list");
+    const events = Array.isArray(cfg.events) ? cfg.events : [];
+    if (!events.length) {
+      host.innerHTML = '<p class="muted">Список событий не настроен.</p>';
+      return;
+    }
+    host.innerHTML = events.map((event) =>
+      '<div class="event-row"><span class="event-marker"></span><div><strong>' + escapeHTML(event.name) +
+      '</strong><small>' + escapeHTML(event.description || "Игровое событие Rust") + '</small></div><span class="event-state">В МИРЕ</span></div>'
+    ).join("");
+  }
+
+  function setupRules() {
+    const rules = Array.isArray(cfg.rules) ? cfg.rules : [];
+    if (!rules.length) return;
+    $("rules-section").hidden = false;
+    $("rules-list").innerHTML = rules.map((rule) =>
+      '<details class="rule-item"><summary>' + escapeHTML(rule.title) + '</summary><p>' + escapeHTML(rule.text) + '</p></details>'
+    ).join("");
+  }
+
+  function setupTeam() {
+    const team = Array.isArray(cfg.team) ? cfg.team : [];
+    if (!team.length) return;
+    $("team-section").hidden = false;
+    $("team-grid").innerHTML = team.map((member) => {
+      const avatar = safeUrl(member.avatar);
+      return '<div class="panel team-card">' +
+        (avatar ? '<img src="' + escapeHTML(avatar) + '" alt="" loading="lazy">' : '<span class="team-initial">' + escapeHTML((member.name || "?").slice(0, 1)) + '</span>') +
+        '<strong>' + escapeHTML(member.name) + '</strong><small>' + escapeHTML(member.role) + '</small></div>';
+    }).join("");
+  }
+
+  async function updateStatus() {
+    if (fetching) return;
+    fetching = true;
+    const url = "https://serverstats.cc/api/v1/tools/status?game=rust&host=" +
+      encodeURIComponent(cfg.ip) + "&port=" + encodeURIComponent(cfg.port);
+    const started = performance.now();
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
+
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: { "accept": "*/*" },
+        cache: "no-store",
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      if (!data.ok) throw new Error(data.message || "API вернул ошибку");
+
+      const online = Boolean(data.online);
+      const current = Number(data.players?.online) || 0;
+      const maximum = Number(data.players?.max) || 0;
+      const serverName = data.name || cfg.serverName || cfg.description || "Rust Server";
+
+      $("server-name").textContent = serverName;
+      $("players").textContent = online ? String(current) : "0";
+      $("max-players").textContent = maximum ? String(maximum) : "—";
+      $("map-name").textContent = data.map || "—";
+      $("queue").textContent = data.players?.queue ?? "—";
+      $("chart-current").textContent = online ? String(current) : "0";
+      $("progress").style.width = maximum ? Math.min(100, current / maximum * 100) + "%" : "0%";
+      $("api-latency").textContent = "API " + Math.round(performance.now() - started) + " MS";
+      $("server-desc").textContent = cfg.description || "Сервер доступен для подключения.";
+
+      if (online) {
+        setStatus("online", "ОНЛАЙН");
+        saveSample(current);
+      } else {
+        setStatus("offline", "ОФЛАЙН");
+        saveSample(0);
+      }
+      lastStatus = { online, current, maximum, map: data.map || "" };
+      renderHistory();
+    } catch (error) {
+      console.warn("Не удалось получить статус сервера:", error);
+      $("api-latency").textContent = "API НЕДОСТУПЕН";
+      if (lastStatus) setStatus("stale", "НЕТ ОБНОВЛЕНИЯ");
+      else setStatus("offline", error.name === "AbortError" ? "ТАЙМ-АУТ API" : "НЕТ ДАННЫХ");
+    } finally {
+      window.clearTimeout(timeout);
+      fetching = false;
+    }
+  }
+
+  function setStatus(state, label) {
+    $("status-text").textContent = label;
+    $("header-status").textContent = label;
+    $("status-dot").className = "status-dot " + state;
+    $("live-dot").className = state;
+  }
+
+  function loadSamples() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(historyKey) || "[]");
+      if (!Array.isArray(parsed)) return [];
+      const cutoff = Date.now() - historyWindow;
+      return parsed.filter((sample) => Number.isFinite(sample.t) && Number.isFinite(sample.p) && sample.t >= cutoff);
+    } catch { return []; }
+  }
+
+  function saveSample(players) {
+    const samples = loadSamples();
+    const now = Date.now();
+    const last = samples[samples.length - 1];
+    if (last && now - last.t < sampleInterval) {
+      last.t = now;
+      last.p = players;
     } else {
-        document.getElementById("wipe-card").style.display = "none";
+      samples.push({ t: now, p: players });
     }
+    try { localStorage.setItem(historyKey, JSON.stringify(samples)); } catch {}
+  }
 
-    // ---------- Копирование IP ----------
-    setupCopyButton();
-
-    // ---------- Поделиться ----------
-    setupShare();
-
-    // ---------- Звук клика ----------
-    setupClickSound();
-
-    // ---------- Загрузка данных ----------
-    await fetchServerData();
-
-    // ---------- Авто-обновление ----------
-    if (cfg.refreshInterval > 0) {
-        setInterval(() => {
-            if (document.visibilityState === "visible") fetchServerData();
-        }, cfg.refreshInterval * 1000);
+  function renderHistory() {
+    const samples = loadSamples();
+    const host = $("online-chart");
+    const peak = samples.reduce((max, sample) => Math.max(max, sample.p), 0);
+    $("chart-peak").textContent = "ПИК: " + (samples.length ? peak : "—");
+    if (samples.length < 2) {
+      host.innerHTML = '<p class="muted">График заполнится после нескольких проверок. Данные не отправляются на отдельный сервер.</p>';
+      return;
     }
+    const width = 720, height = 150, pad = 10;
+    const max = Math.max(1, peak);
+    const points = samples.map((sample, index) => {
+      const x = pad + index / (samples.length - 1) * (width - pad * 2);
+      const y = height - pad - sample.p / max * (height - pad * 2);
+      return x.toFixed(1) + "," + y.toFixed(1);
+    }).join(" ");
+    const area = pad + "," + (height - pad) + " " + points + " " + (width - pad) + "," + (height - pad);
+    host.innerHTML = '<svg viewBox="0 0 ' + width + " " + height + '" role="img" aria-label="График количества игроков за 24 часа" preserveAspectRatio="none">' +
+      '<defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d65b34" stop-opacity=".42"/><stop offset="1" stop-color="#d65b34" stop-opacity="0"/></linearGradient></defs>' +
+      '<polygon points="' + area + '" fill="url(#chart-fill)"/><polyline points="' + points + '" fill="none" stroke="#e56b40" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
 
-    // ---------- PWA ----------
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-
-    // ============================================
-    //  ФУНКЦИИ
-    // ============================================
-
-    function setupTheme() {
-        let saved = null;
-        try { saved = localStorage.getItem(THEME_KEY); } catch {}
-        if (saved === 'light' || saved === 'dark') {
-            document.documentElement.setAttribute('data-theme', saved);
-        } else {
-            const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-            document.documentElement.setAttribute('data-theme', prefersLight ? 'light' : 'dark');
-        }
-        updateThemeIcon();
-
-        document.getElementById('theme-toggle').addEventListener('click', () => {
-            const cur = document.documentElement.getAttribute('data-theme');
-            const next = cur === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', next);
-            try { localStorage.setItem(THEME_KEY, next); } catch {}
-            updateThemeIcon();
-        });
-    }
-
-    function updateThemeIcon() {
-        const cur = document.documentElement.getAttribute('data-theme');
-        document.querySelector('.theme-icon').textContent = cur === 'dark' ? '🌙' : '☀️';
-    }
-
-    function setupQr() {
-        const data = encodeURIComponent(`steam://connect/${cfg.ip}:${cfg.port}`);
-        const url = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${data}`;
-        document.getElementById('qr-img').src = url;
-    }
-
-    function renderFeatures(features) {
-        const grid = document.getElementById("features-grid");
-        if (!features || features.length === 0) {
-            grid.style.display = "none";
-            return;
-        }
-        grid.innerHTML = features.map(f => `
-            <div class="feature-card">
-                <span class="feature-icon">${escapeHTML(f.icon)}</span>
-                <div class="feature-title">${escapeHTML(f.title)}</div>
-                <div class="feature-desc">${escapeHTML(f.desc)}</div>
-            </div>
-        `).join("");
-    }
-
-    function renderGallery(gallery) {
-        const section = document.getElementById('gallery-section');
-        const grid = document.getElementById('gallery-grid');
-        if (!gallery || gallery.length === 0) return;
-        section.hidden = false;
-        grid.innerHTML = gallery.map(src => `
-            <div class="gallery-item" data-src="${src}">
-                <img src="${src}" alt="" loading="lazy">
-            </div>
-        `).join("");
-
-        grid.querySelectorAll('.gallery-item').forEach(el => {
-            el.addEventListener('click', () => openLightbox(el.dataset.src));
-        });
-
-        document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
-        document.getElementById('lightbox').addEventListener('click', (e) => {
-            if (e.target.id === 'lightbox') closeLightbox();
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeLightbox();
-        });
-    }
-
-    function openLightbox(src) {
-        const lb = document.getElementById('lightbox');
-        document.getElementById('lightbox-img').src = src;
-        lb.hidden = false;
-        document.body.style.overflow = 'hidden';
-    }
-
-    function closeLightbox() {
-        document.getElementById('lightbox').hidden = true;
-        document.body.style.overflow = '';
-    }
-
-    function renderRules(rules) {
-        const section = document.getElementById('rules-section');
-        const list = document.getElementById('rules-list');
-        if (!rules || rules.length === 0) return;
-        section.hidden = false;
-        list.innerHTML = rules.map(r => `
-            <details class="rule-item">
-                <summary>${escapeHTML(r.title)}</summary>
-                <div class="rule-text">${escapeHTML(r.text)}</div>
-            </details>
-        `).join("");
-    }
-
-    function renderTeam(team) {
-        const section = document.getElementById('team-section');
-        const grid = document.getElementById('team-grid');
-        if (!team || team.length === 0) return;
-        section.hidden = false;
-        grid.innerHTML = team.map(t => {
-            const initial = (t.name || '?')[0].toUpperCase();
-            const avatar = t.avatar
-                ? `<img src="${escapeHTML(t.avatar)}" alt="${escapeHTML(t.name)}">`
-                : initial;
-            return `
-                <div class="team-card">
-                    <div class="team-avatar">${avatar}</div>
-                    <div class="team-name">${escapeHTML(t.name)}</div>
-                    <div class="team-role">${escapeHTML(t.role)}</div>
-                </div>
-            `;
-        }).join("");
-    }
-
-    function setupLinks() {
-        const map = {
-            'discord-link': cfg.discord,
-            'donate-link': cfg.donate,
-            'apply-link': cfg.apply
-        };
-        Object.entries(map).forEach(([id, url]) => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            if (!url) { el.style.display = 'none'; return; }
-            el.href = url;
-        });
-        const section = document.getElementById('links-section');
-        const anyVisible = Object.values(map).some(u => !!u);
-        if (!anyVisible) section.style.display = 'none';
-    }
-
-    function setupCopyButton() {
-        const btn = document.getElementById("copy-btn");
-        btn.addEventListener("click", async () => {
-            try {
-                await navigator.clipboard.writeText(`${cfg.ip}:${cfg.port}`);
-                btn.textContent = "✓";
-                btn.style.color = "var(--green)";
-                setTimeout(() => { btn.textContent = "📋"; btn.style.color = ""; }, 1500);
-            } catch {
-                btn.textContent = "✗";
-                setTimeout(() => btn.textContent = "📋", 1500);
-            }
-        });
-    }
-
-    function setupShare() {
-        const btn = document.getElementById('share-btn');
-        btn.addEventListener('click', async () => {
-            const shareData = {
-                title: document.getElementById('server-name').textContent || 'Rust Server',
-                text: `Залетай на Rust-сервер: ${cfg.ip}:${cfg.port}`,
-                url: location.href
-            };
-            try {
-                if (navigator.share) {
-                    await navigator.share(shareData);
-                } else {
-                    await navigator.clipboard.writeText(location.href);
-                    btn.textContent = '✓ Скопировано';
-                    setTimeout(() => btn.textContent = '📤 Поделиться', 1500);
-                }
-            } catch {}
-        });
-    }
-
-    function setupClickSound() {
-        const btn = document.getElementById('connect-btn');
-        btn.addEventListener('click', () => {
-            try {
-                const Ctx = window.AudioContext || window.webkitAudioContext;
-                if (!Ctx) return;
-                const ctx = new Ctx();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(880, ctx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.08);
-                gain.gain.setValueAtTime(0.08, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.12);
-            } catch {}
-        });
-    }
-
-    async function fetchServerData() {
-        if (isFetching) return;
-        isFetching = true;
-        const url =
-            `https://serverstats.cc/api/v1/tools/status` +
-            `?game=rust&host=${encodeURIComponent(cfg.ip)}&port=${cfg.port}`;
-
-        const t0 = performance.now();
-
-        try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 12000);
-            let res;
-            try { res = await fetch(url, { signal: controller.signal, cache: 'no-store' }); }
-            finally { clearTimeout(timeoutId); }
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-            const data = await res.json();
-
-            if (!data.ok || !data.online) {
-                throw new Error(data.message || "Сервер офлайн");
-            }
-
-            const players    = Number(data.players?.online) || 0;
-            const maxPlayers = Number(data.players?.max)    || 0;
-
-            // --- Название ---
-            document.getElementById("server-name").textContent =
-                data.name || cfg.description || "Rust Server";
-
-            // --- Игроки ---
-            document.getElementById("players").textContent     = players;
-            document.getElementById("max-players").textContent = maxPlayers;
-
-            // --- Карта ---
-            document.getElementById("map").textContent = data.map || "—";
-
-            // --- Очередь: ServerStats её не отдаёт ---
-            document.getElementById("queue").textContent = "—";
-
-            // --- Прогресс ---
-            const pct = maxPlayers > 0
-                ? Math.min((players / maxPlayers) * 100, 100)
-                : 0;
-            document.getElementById("progress").style.width = pct + "%";
-
-            // --- Статус ---
-            setStatus("online", "Онлайн");
-            hasSuccessfulResponse = true;
-            document.getElementById("server-desc").textContent = cfg.description || "Сервер доступен для подключения";
-
-            // --- Ping (замер до API) ---
-            const ping = Math.round(performance.now() - t0);
-            const pingChip = document.getElementById('ping-chip');
-            pingChip.hidden = false;
-            pingChip.textContent = `⚡ API ${ping} ms`;
-
-            // --- История онлайна ---
-            pushHistory(players);
-            renderSparkline();
-
-        } catch (err) {
-            console.error("ServerStats API error:", err);
-            if (hasSuccessfulResponse) {
-                setStatus("loading", "Нет обновления");
-            } else {
-                setStatus("offline", err.name === "AbortError" ? "Тайм-аут API" : "Нет данных");
-                document.getElementById("server-desc").textContent = "Не удалось получить статус сервера. Проверьте адрес и доступность API.";
-            }
-            document.getElementById('ping-chip').hidden = true;
-        } finally {
-            isFetching = false;
-        }
-    }
-
-    function pushHistory(players) {
-        let hist = loadHistory();
-        const now = Date.now();
-        const last = hist[hist.length - 1];
-        if (last && now - last.t < HISTORY_STEP_MS) {
-            last.p = players;
-            last.t = now;
-        } else {
-            hist.push({ t: now, p: players });
-        }
-        const cutoff = now - 24 * 3600 * 1000;
-        hist = hist.filter(h => h.t >= cutoff);
-        if (hist.length > HISTORY_MAX) hist = hist.slice(-HISTORY_MAX);
-        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(hist)); } catch {}
-    }
-
-    function loadHistory() {
-        try {
-            const raw = localStorage.getItem(HISTORY_KEY);
-            if (!raw) return [];
-            return JSON.parse(raw);
-        } catch { return []; }
-    }
-
-    function renderSparkline() {
-        const hist = loadHistory();
-        const wrap = document.getElementById('sparkline');
-        const maxEl = document.getElementById('spark-max');
-
-        if (hist.length < 2) {
-            wrap.innerHTML = `<span class="sparkline-empty">История появится через пару замеров…</span>`;
-            maxEl.textContent = '—';
-            return;
-        }
-
-        const max = Math.max(...hist.map(h => h.p), 1);
-        const W = 300, H = 48, pad = 2;
-        const step = (W - pad * 2) / (hist.length - 1);
-        const pts = hist.map((h, i) => {
-            const x = pad + i * step;
-            const y = H - pad - (h.p / max) * (H - pad * 2);
-            return `${x.toFixed(1)},${y.toFixed(1)}`;
-        }).join(' ');
-
-        const last = hist[hist.length - 1];
-        const lastX = pad + (hist.length - 1) * step;
-        const lastY = H - pad - (last.p / max) * (H - pad * 2);
-
-        wrap.innerHTML = `
-            <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-                <polyline fill="none" stroke="var(--accent)" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
-                <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3"
-                    fill="var(--accent-hi)" />
-            </svg>
-        `;
-        maxEl.textContent = `max ${max}`;
-    }
-
-    function escapeHTML(value) {
-        return String(value ?? '').replace(/[&<>\"']/g, ch => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;'
-        })[ch]);
-    }
-
-    function setStatus(state, text) {
-        const badge = document.getElementById("status-badge");
-        badge.className = "status-badge " + state;
-        document.getElementById("status-text").textContent = text;
-    }
-
-    function updateWipe() {
-        const now = new Date();
-        const target = new Date();
-        target.setUTCHours(cfg.wipeHour, 0, 0, 0);
-
-        let daysUntil = cfg.wipeDay - target.getUTCDay();
-        if (daysUntil < 0) daysUntil += 7;
-        if (daysUntil === 0 && now >= target) daysUntil = 7;
-        target.setUTCDate(target.getUTCDate() + daysUntil);
-
-        const diff = target - now;
-        const days = Math.floor(diff / 86_400_000);
-        const hours = Math.floor((diff % 86_400_000) / 3_600_000);
-        const mins = Math.floor((diff % 3_600_000) / 60_000);
-
-        document.getElementById("wipe-timer").textContent =
-            `${days}д ${hours}ч ${mins}м`;
-
-        if (cfg.lastWipeDate && cfg.wipeCycleDays) {
-            const lastWipe = new Date(cfg.lastWipeDate);
-            const cycleDay = Math.floor((now - lastWipe) / 86_400_000) + 1;
-            if (cycleDay >= 1) {
-                document.getElementById("wipe-since").textContent =
-                    `📅 День ${cycleDay} из ${cfg.wipeCycleDays}`;
-            }
-        }
-    }
-
-    function showError(title, message) {
-        document.getElementById("server-name").textContent = title;
-        document.getElementById("server-desc").textContent = message;
-        setStatus("offline", "Ошибка");
-    }
+  init();
 })();
