@@ -177,3 +177,5 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .map-controls select{max-width:118px;height:34px;padding:0 7px;border:1px solid rgba(255,255,255,.25);border-radius:3px;background:rgba(15,14,13,.92);color:#f4e9dc;font:700 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.08em}
 .map-controls select:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 @media(max-width:520px){.map-controls{right:6px;top:6px;gap:3px}.map-controls button{width:30px;height:30px}.map-controls select{max-width:92px;height:30px}}
+
+#admin-import{display:none}
