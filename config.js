@@ -4,9 +4,9 @@
 window.SERVER_CONFIG = {
   ip: "long.eueast.rustoria.co",
   port: 28010,
-  serverName: "Rustoria EU East Long",
-  badge: "LONG",
-  description: "Rustoria EU East Long — vanilla сервер с ежемесячным вайпом.",
+  serverName: "Пример Rust-сервера",
+  badge: "DEMO / TEMPLATE",
+  description: "Демонстрационная конфигурация. Адрес long.eueast.rustoria.co:28010 используется только как пример подключения. Замените его на адрес своего сервера.",
   refreshInterval: 60,
 
   // Карта: заполни seed и размер текущей карты, если они известны.
