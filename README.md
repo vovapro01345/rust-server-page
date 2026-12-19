@@ -1,12 +1,10 @@
 # rust-server-page
 
-Информационная страница для **Rust-сервера**. Показывает статус, количество игроков, карту, очередь и таймер до вайпа. Данные берутся из публичного **Steam Web API** — без API-ключей.
+Информационная страница для **Rust-сервера**. Показывает статус, игроков, карту, очередь, таймер до вайпа, историю онлайна, галерею, правила и команду. Данные берутся из **Steam Web API** — без API-ключей.
 
-> **Это шаблон.** Форкни, впиши IP своего сервера в `config.js` — и готово.
+> **Шаблон.** Форкни → впиши IP → готово.
 
 ## 🚀 Демо
-
-После деплоя на GitHub Pages сайт будет доступен по адресу:
 
 ```
 https://vovapro01345.github.io/rust-server-page/
@@ -14,62 +12,60 @@ https://vovapro01345.github.io/rust-server-page/
 
 ## ⚡ Быстрый старт
 
-1. **Форкни** этот репозиторий.
-2. Открой `config.js` и замени IP/порт на свои:
+1. **Форкни** репозиторий.
+2. Открой `config.js` и поменяй `ip` / `port` на свои.
+3. `Settings → Pages → Deploy from a branch → main / (root)`.
+4. Готово.
 
-   ```js
-   const SERVER_CONFIG = {
-       ip: "your-server-address",
-       port: 28015
-   };
-   ```
+## ✨ Что внутри
 
-3. В настройках репозитория (`Settings → Pages`) включи GitHub Pages:
-   - Source: `Deploy from a branch`
-   - Branch: `main`, папка `/ (root)`
-4. Через пару минут сайт заработает.
+| Фича | Где |
+|---|---|
+| Статус, игроки, карта, очередь | Steam Web API |
+| Прогресс-бар заполненности | `players / max_players` |
+| Таймер до вайпа | `wipeDay`, `wipeHour` |
+| День цикла | `lastWipeDate`, `wipeCycleDays` |
+| Спарклайн онлайна (24ч) | `localStorage` |
+| Тёмная/светлая тема | кнопка справа сверху |
+| Ping до API | `performance.now()` |
+| Поделиться | `navigator.share()` |
+| QR-код | `api.qrserver.com` |
+| Звук клика | Web Audio API (без файла) |
+| Галерея | `gallery[]` в `config.js` |
+| Правила | `rules[]` в `config.js` |
+| Команда | `team[]` в `config.js` |
+| Discord / Donate / Apply | `discord`, `donate`, `apply` |
+| PWA (установка на телефон) | `manifest.json` + `sw.js` |
 
-## 🗂️ Структура проекта
+## 🗂️ Структура
 
 ```
 rust-server-page/
-├── .gitignore      # игнорируемые файлы
-├── .nojekyll       # отключает Jekyll на GitHub Pages
-├── LICENSE         # MIT
-├── README.md       # этот файл
-├── index.html      # разметка
-├── style.css       # стили в духе Rust
-├── config.js       # ⚙️ настройки сервера (менять здесь)
-└── script.js       # логика запроса к Steam Web API
+├── .gitignore
+├── .nojekyll
+├── LICENSE
+├── README.md
+├── index.html
+├── style.css
+├── config.js
+├── script.js
+├── manifest.json
+└── sw.js
 ```
-
-## 🎨 Что показывает сайт
-
-| Поле | Источник |
-|---|---|
-| Название сервера | `name` из Steam API |
-| Игроки | `players` / `max_players` |
-| Карта | `map` |
-| Очередь | `queued_players` |
-| Статус | наличие сервера в ответе API |
-| Прогресс-бар | `players / max_players` |
-| Вайп-таймер | `wipeDay` / `wipeHour` из `config.js` |
-| Фичи | массив `features` из `config.js` |
 
 ## ⚠️ Ограничения
 
-- Steam Web API **не требует ключа** для `GetServersAtAddress`.
-- **MOTD не показывается** — Steam Web API его не возвращает. Для MOTD нужен отдельный UDP-прокси.
-- Если сервер **не зарегистрирован в Steam** или **скрыт** — информация не отобразится.
-- Данные обновляются по таймеру `refreshInterval` (по умолчанию каждые 30 секунд, только когда вкладка активна).
+- **MOTD** не показывается — Steam Web API его не возвращает.
+- **Спарклайн** хранится в `localStorage` — у каждого пользователя свои данные.
+- **QR-код** использует внешний сервис `api.qrserver.com` (бесплатный, без ключа). Если не хотите зависимость — уберите `setupQr()` в `script.js`.
+- **PWA** работает только по HTTPS (GitHub Pages — ок).
 
 ## 🛠️ Кастомизация
 
-- **Цвета** — `style.css`, переменные в `:root` (например, `--accent`).
-- **Текст и подписи** — `index.html`.
-- **Фичи** — массив `features` в `config.js`.
-- **Вайп** — `wipeDay` (0=Вс…4=Чт) и `wipeHour` (UTC) в `config.js`.
+- Цвета → `style.css` (`:root` и `[data-theme="light"]`)
+- Фичи, правила, команда, галерея → `config.js`
+- Ссылки Discord / Donate / Apply → `config.js`
 
 ## 📜 Лицензия
 
-[MIT](LICENSE) — делай что хочешь, только сохрани уведомление об авторстве.
+[MIT](LICENSE) © 2026 vovapro01345
