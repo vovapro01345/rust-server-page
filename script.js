@@ -11,7 +11,8 @@
   let activeServerId = "";
   let wipeCountdownInterval = null;
   const sampleInterval = 10 * 60 * 1000;
-  let fetching = false;
+  let activeRequestController = null;
+  let requestSequence = 0;
   let lastStatus = null;
 
   const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -26,17 +27,12 @@
   }
 
   function init() {
-    if (!cfg.ip || !cfg.port) {
-      setStatus("offline", "НЕ НАСТРОЕНО");
-      $("server-name").textContent = "Настрой config.js";
-      $("server-desc").textContent = "Укажи адрес и порт сервера.";
-      return;
-    }
-
+    // Локальный override должен применяться до проверки адреса сервера:
+    // это позволяет восстановить страницу даже при пустом базовом config.js.
     applyLocalConfigOverride();
     setupServerSelector();
-    $("server-address").textContent = cfg.ip + ":" + cfg.port;
-    $("connect-btn").href = "steam://connect/" + cfg.ip + ":" + cfg.port;
+    $("server-address").textContent = cfg.ip && cfg.port ? cfg.ip + ":" + cfg.port : "НЕ НАСТРОЕНО";
+    $("connect-btn").href = cfg.ip && cfg.port ? "steam://connect/" + cfg.ip + ":" + cfg.port : "#";
     $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
     $("server-name").textContent = cfg.serverName || cfg.description || "Rust Server";
     $("server-desc").textContent = cfg.description || "Страница игрового сервера.";
@@ -56,6 +52,8 @@
     setupTeam();
     setupLightbox();
     renderHistory();
+    lastStatus = loadCachedStatus();
+    restoreCachedStatus();
     updateStatus();
     window.setInterval(() => {
       if (document.visibilityState === "visible") updateStatus();
@@ -116,17 +114,53 @@
         description: next.description || "",
         nextWipeAt: next.wipeAt || baseConfig.nextWipeAt || ""
       });
-      lastStatus = null;
+      if (activeRequestController) activeRequestController.abort();
+      requestSequence++;
+      lastStatus = loadCachedStatus();
       $("server-name").textContent = cfg.serverName;
       $("server-desc").textContent = cfg.description;
       $("server-address").textContent = cfg.ip + ":" + cfg.port;
       $("connect-btn").href = "steam://connect/" + cfg.ip + ":" + cfg.port;
       $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
+      restoreCachedStatus();
       setupWipeCountdown();
       updateStatus();
       renderHistory();
       renderUptime();
     });
+  }
+
+  function statusCacheKey() {
+    return "rust-page-status:" + String(cfg.ip || "server") + ":" + String(cfg.port || "");
+  }
+
+  function loadCachedStatus() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(statusCacheKey()) || "null");
+      if (!cached || typeof cached !== "object" || !Number.isFinite(cached.checkedAt)) return null;
+      // Не показываем устаревшие данные бесконечно.
+      if (Date.now() - cached.checkedAt > 7 * 24 * 60 * 60 * 1000) return null;
+      return cached;
+    } catch {
+      return null;
+    }
+  }
+
+  function storeCachedStatus(status) {
+    try { localStorage.setItem(statusCacheKey(), JSON.stringify(status)); } catch {}
+  }
+
+  function restoreCachedStatus() {
+    if (!lastStatus) return;
+    $("players").textContent = lastStatus.online ? String(lastStatus.current ?? 0) : "0";
+    $("max-players").textContent = lastStatus.maximum === null || lastStatus.maximum === undefined ? "—" : String(lastStatus.maximum);
+    $("map-name").textContent = lastStatus.map || "—";
+    $("chart-current").textContent = lastStatus.online ? String(lastStatus.current ?? 0) : "0";
+    $("progress").style.width = lastStatus.maximum ? Math.min(100, (lastStatus.current ?? 0) / lastStatus.maximum * 100) + "%" : "0%";
+    setStatus("stale", "СОХРАНЁННЫЕ ДАННЫЕ");
+    $("api-latency").textContent = "ПОСЛЕДНИЙ ОТКЛИК";
+    const checkedAt = new Date(lastStatus.checkedAt);
+    $("last-checked").textContent = "Последняя проверка: " + new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" }).format(checkedAt);
   }
 
   function setupWipeCountdown() {
@@ -247,7 +281,14 @@
       try {
         const parsed = JSON.parse(editor.value);
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Корнем должен быть JSON-объект.");
-        if (!parsed.ip || !parsed.port) throw new Error("Нужны поля ip и port.");
+        const hasDefaultServer = typeof parsed.ip === "string" && parsed.ip.trim() && Number.isInteger(Number(parsed.port)) && Number(parsed.port) > 0 && Number(parsed.port) <= 65535;
+        const hasServerList = Array.isArray(parsed.servers) && parsed.servers.some((server) =>
+          server && typeof server.ip === "string" && server.ip.trim() &&
+          Number.isInteger(Number(server.port)) && Number(server.port) > 0 && Number(server.port) <= 65535
+        );
+        if (!hasDefaultServer && !hasServerList) {
+          throw new Error("Укажи ip и port или добавь хотя бы один корректный сервер в servers[].");
+        }
         localStorage.setItem(configOverrideKey, JSON.stringify(parsed));
         message.textContent = "Локальная конфигурация сохранена. Перезагружаем страницу…";
         window.location.reload();
@@ -325,7 +366,39 @@
 
     const image = safeUrl(cfg.mapImageUrl);
     if (image) {
-      frame.innerHTML = '<div class="map-canvas"><img class="map-image" src="' + escapeHTML(image) + '" alt="Карта Rust" loading="lazy"><div class="map-overlay" id="map-overlay"></div></div>';
+      frame.innerHTML = '<div class="map-canvas"><img class="map-image" src="' + escapeHTML(image) + '" alt="Карта Rust" loading="lazy"><div class="map-overlay" id="map-overlay"></div></div>' +
+        '<div class="map-controls" role="group" aria-label="Управление масштабом карты">' +
+        '<button type="button" data-map-zoom="in" aria-label="Увеличить карту" title="Увеличить">+</button>' +
+        '<button type="button" data-map-zoom="out" aria-label="Уменьшить карту" title="Уменьшить">−</button>' +
+        '<button type="button" data-map-zoom="reset" aria-label="Сбросить масштаб" title="Сбросить">↺</button></div>';
+      const canvas = frame.querySelector(".map-canvas");
+      let mapScale = 1, mapX = 0, mapY = 0, drag = null;
+      const applyMapTransform = () => {
+        canvas.style.transform = "translate(" + mapX + "px," + mapY + "px) scale(" + mapScale + ")";
+      };
+      frame.querySelectorAll("[data-map-zoom]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const action = button.dataset.mapZoom;
+          if (action === "reset") { mapScale = 1; mapX = 0; mapY = 0; }
+          else mapScale = Math.max(1, Math.min(4, mapScale + (action === "in" ? 0.25 : -0.25)));
+          if (mapScale === 1) { mapX = 0; mapY = 0; }
+          applyMapTransform();
+        });
+      });
+      frame.addEventListener("pointerdown", (event) => {
+        if (event.target.closest(".map-controls") || event.target.closest(".map-marker")) return;
+        drag = { x: event.clientX, y: event.clientY, mapX, mapY };
+        frame.setPointerCapture(event.pointerId);
+      });
+      frame.addEventListener("pointermove", (event) => {
+        if (!drag) return;
+        mapX = drag.mapX + event.clientX - drag.x;
+        mapY = drag.mapY + event.clientY - drag.y;
+        applyMapTransform();
+      });
+      const stopMapDrag = () => { drag = null; };
+      frame.addEventListener("pointerup", stopMapDrag);
+      frame.addEventListener("pointercancel", stopMapDrag);
       const overlay = $("map-overlay");
       const zones = Array.isArray(cfg.mapZones) ? cfg.mapZones : [];
       const markers = Array.isArray(cfg.mapMarkers) ? cfg.mapMarkers : [];
@@ -463,8 +536,20 @@
   }
 
   async function updateStatus() {
-    if (fetching) return;
-    fetching = true;
+    if (!cfg.ip || !cfg.port) {
+      setStatus("unknown", "НЕ НАСТРОЕНО");
+      $("api-latency").textContent = "API —";
+      $("last-checked").textContent = "Укажи ip и port в config.js";
+      return;
+    }
+
+    // Каждый запрос привязан к конкретному серверу и номеру поколения.
+    // Ответ от предыдущего сервера не сможет перерисовать текущую страницу.
+    const requestId = ++requestSequence;
+    const requestedServer = statusCacheKey();
+    if (activeRequestController) activeRequestController.abort();
+    const controller = new AbortController();
+    activeRequestController = controller;
 
     const url = new URL("https://serverstats.cc/api/v1/tools/status");
     url.search = new URLSearchParams({
@@ -473,7 +558,6 @@
       port: String(cfg.port)
     }).toString();
 
-    const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     const started = performance.now();
 
@@ -509,6 +593,8 @@
       if (payload.ok === false || payload.success === false || data.ok === false || data.success === false) {
         throw new Error(payload.message || data.message || data.error || "ServerStats сообщил об ошибке");
       }
+
+      if (requestId !== requestSequence || requestedServer !== statusCacheKey()) return;
 
       const players = data.players && typeof data.players === "object" ? data.players : {};
       const server = data.server && typeof data.server === "object" ? data.server : {};
@@ -551,32 +637,39 @@
       $("queue").textContent = queue === undefined || queue === null ? "—" : String(queue);
       $("chart-current").textContent = online ? String(current ?? 0) : "0";
       $("progress").style.width = maximum ? Math.min(100, (current ?? 0) / maximum * 100) + "%" : "0%";
-      $("api-latency").textContent = "API " + Math.round(performance.now() - started) + " MS";
-      $("server-desc").textContent = cfg.description || "Сервер доступен для подключения.";
+      const latency = performance.now() - started;
+      $("api-latency").textContent = "API " + Math.round(latency) + " MS";
+      $("last-checked").textContent = "Проверено: " + new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" }).format(new Date());
 
+      $("server-desc").textContent = cfg.description || "Сервер доступен для подключения.";
       setStatus(online ? "online" : "offline", online ? "ОНЛАЙН" : "ОФЛАЙН");
-      saveUptime(online, performance.now() - started);
+
+      // Uptime учитывает только ответы API с достоверным статусом.
+      // Сетевой сбой или ошибка API не приравниваются к падению игрового сервера.
+      saveUptime(online, latency);
       if (current !== null || !online) saveSample(online ? (current ?? 0) : 0);
 
       lastStatus = {
         online,
         current: current ?? 0,
         maximum,
-        map: map ? String(map) : ""
+        map: map ? String(map) : "",
+        checkedAt: Date.now()
       };
+      storeCachedStatus(lastStatus);
       renderHistory();
     } catch (error) {
-      saveUptime(false, null);
+      if (requestId !== requestSequence || requestedServer !== statusCacheKey()) return;
       console.warn("Не удалось получить статус сервера:", error);
       $("api-latency").textContent = error.name === "AbortError" ? "ТАЙМ-АУТ API" : "API НЕДОСТУПЕН";
       if (lastStatus) {
         setStatus("stale", "НЕТ ОБНОВЛЕНИЯ");
       } else {
-        setStatus("offline", error.name === "AbortError" ? "ТАЙМ-АУТ API" : "НЕТ ДАННЫХ");
+        setStatus("unknown", error.name === "AbortError" ? "ТАЙМ-АУТ API" : "API НЕДОСТУПЕН");
       }
     } finally {
       window.clearTimeout(timeout);
-      fetching = false;
+      if (requestId === requestSequence) activeRequestController = null;
     }
   }
 
