@@ -370,7 +370,8 @@
         '<div class="map-controls" role="group" aria-label="Управление масштабом карты">' +
         '<button type="button" data-map-zoom="in" aria-label="Увеличить карту" title="Увеличить">+</button>' +
         '<button type="button" data-map-zoom="out" aria-label="Уменьшить карту" title="Уменьшить">−</button>' +
-        '<button type="button" data-map-zoom="reset" aria-label="Сбросить масштаб" title="Сбросить">↺</button></div>';
+        '<button type="button" data-map-zoom="reset" aria-label="Сбросить масштаб" title="Сбросить">↺</button>' +
+        '<select data-map-filter aria-label="Фильтр меток"><option value="all">ВСЁ</option></select></div>';
       const canvas = frame.querySelector(".map-canvas");
       let mapScale = 1, mapX = 0, mapY = 0, drag = null;
       const applyMapTransform = () => {
@@ -399,9 +400,28 @@
       const stopMapDrag = () => { drag = null; };
       frame.addEventListener("pointerup", stopMapDrag);
       frame.addEventListener("pointercancel", stopMapDrag);
+      frame.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        mapScale = Math.max(1, Math.min(4, mapScale + (event.deltaY < 0 ? 0.15 : -0.15)));
+        if (mapScale === 1) { mapX = 0; mapY = 0; }
+        applyMapTransform();
+      }, { passive: false });
       const overlay = $("map-overlay");
       const zones = Array.isArray(cfg.mapZones) ? cfg.mapZones : [];
       const markers = Array.isArray(cfg.mapMarkers) ? cfg.mapMarkers : [];
+      const filter = frame.querySelector("[data-map-filter]");
+      const categories = [...new Set([
+        ...markers.map((marker) => String(marker.category || "other")),
+        ...zones.map((zone) => String(zone.type || "other"))
+      ])];
+      filter.innerHTML = '<option value="all">ВСЁ</option>' + categories.map((category) =>
+        '<option value="' + escapeHTML(category) + '">' + escapeHTML(category.toUpperCase()) + '</option>'
+      ).join("");
+      filter.addEventListener("change", () => {
+        overlay.querySelectorAll(".map-marker,.map-zone").forEach((item) => {
+          item.hidden = filter.value !== "all" && item.dataset.category !== filter.value;
+        });
+      });
       const toX = (value) => Math.max(0, Math.min(100, (Number(value) / size + 0.5) * 100));
       const toY = (value) => Math.max(0, Math.min(100, (0.5 - Number(value) / size) * 100));
 
@@ -410,6 +430,7 @@
         const diameter = Math.max(1, Math.min(100, (Number(zone.radius || 100) * 2 / size) * 100));
         const el = document.createElement("span");
         el.className = "map-zone" + (zone.type ? " " + String(zone.type).replace(/[^a-z0-9_-]/gi, "") : "");
+        el.dataset.category = String(zone.type || "other");
         el.style.left = toX(zone.x) + "%";
         el.style.top = toY(zone.z) + "%";
         el.style.width = diameter + "%";
@@ -423,6 +444,7 @@
         const el = document.createElement("button");
         el.type = "button";
         el.className = "map-marker";
+        el.dataset.category = String(marker.category || "other");
         el.style.left = toX(marker.x) + "%";
         el.style.top = toY(marker.z) + "%";
         el.title = marker.name || "Метка";
