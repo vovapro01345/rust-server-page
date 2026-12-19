@@ -1,6 +1,5 @@
 /* ============================================
    rust-server-page — config.js
-   Все настройки сервера здесь.
    ============================================ */
 
 const SERVER_CONFIG = {
@@ -12,14 +11,16 @@ const SERVER_CONFIG = {
     badge: "LONG",
     description: "Rustoria EU East Long — vanilla сервер с ежемесячным вайпом",
 
-    // --- АВТООБНОВЛЕНИЕ (секунды, 0 = выключить) ---
-    refreshInterval: 30,
+    // --- АВТООБНОВЛЕНИЕ ---
+    // ServerStats: не чаще 10 проверок/мин и 60/час с IP.
+    // 60 секунд — безопасный интервал.
+    refreshInterval: 60,
 
     // --- ВАЙП ---
-    wipeDay: 4,                          // 0=Вс, 1=Пн, ..., 4=Чт
-    wipeHour: 19,                        // час в UTC
-    wipeCycleDays: 30,                   // длина цикла (дней)
-    lastWipeDate: "2024-11-28T19:00:00Z", // ISO-дата последнего вайпа
+    wipeDay: 4,
+    wipeHour: 19,
+    wipeCycleDays: 30,
+    lastWipeDate: "2024-11-28T19:00:00Z",
 
     // --- ФИЧИ ---
     features: [
@@ -29,7 +30,7 @@ const SERVER_CONFIG = {
         { icon: "🛡️", title: "Active Admins", desc: "Модерация 24/7" }
     ],
 
-    // --- ПРАВИЛА (аккордеон) ---
+    // --- ПРАВИЛА ---
     rules: [
         { title: "Запрет читов", text: "Любое использование читов, макросов и стороннего ПО — мгновенный бан без разбора." },
         { title: "Без оскорблений", text: "Уважайте других игроков. Токсичность наказывается временным баном." },
@@ -38,7 +39,7 @@ const SERVER_CONFIG = {
         { title: "Активность", text: "Низкая активность в течение 7 дней может привести к удалению базы." }
     ],
 
-    // --- КОМАНДА / АДМИНЫ ---
+    // --- КОМАНДА ---
     team: [
         { name: "Owner",    role: "Основатель",     avatar: "" },
         { name: "Admin1",   role: "Главный админ",  avatar: "" },
@@ -46,18 +47,11 @@ const SERVER_CONFIG = {
         { name: "Mod2",     role: "Модератор",      avatar: "" }
     ],
 
-    // --- ГАЛЕРЕЯ (пути к картинкам, пусто = скрыть) ---
-    gallery: [
-        // "screenshots/1.jpg",
-        // "screenshots/2.jpg",
-        // "screenshots/3.jpg"
-    ],
+    // --- ГАЛЕРЕЯ ---
+    gallery: [],
 
-    // --- ССЫЛКИ (пусто = скрыть блок) ---
+    // --- ССЫЛКИ ---
     discord: "https://rustoria.co/vanilla/rules",
-    donate:  "https://boosty.to/your-page",      // Ko-fi / Boosty / ЮMoney
-    apply:   "https://forms.gle/your-form"        // Google Forms / Formspree
-
-    // --- ЗВУК ---
-    // (синтезируется через Web Audio, файл не нужен)
+    donate:  "https://boosty.to/your-page",
+    apply:   "https://forms.gle/your-form"
 };
