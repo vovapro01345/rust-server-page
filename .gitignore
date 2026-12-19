@@ -89,3 +89,6 @@ temp/
 *.pid.lock
 .yarn/
 .pnp.*
+
+# ---------- Локальные TLS-сертификаты для main.py ----------
+certs/
