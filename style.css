@@ -117,3 +117,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 @media(max-width:760px){.overview-grid,.split-panels{grid-template-columns:1fr}.hero{padding:27px 24px}.hero-stamp{width:105px;height:105px;margin-right:5px}.hero-stamp strong{font-size:23px}.stat-details{grid-template-columns:1fr 1fr}.stat-details div:last-child{display:none}}
 @media(max-width:520px){.wrap{width:min(100% - 24px,1100px)}.site-header{height:64px;margin-bottom:15px}.hero{min-height:0;padding:24px 18px}.hero-stamp{display:none}.hero h1{font-size:36px}.hero-actions{gap:7px}.button{padding:0 11px;font-size:10px}.overview-grid{gap:10px}.stat-panel,.chart-panel{padding:17px}.player-count strong{font-size:43px}.map-meta{gap:17px;flex-wrap:wrap}.text-link{margin-left:0}.section-heading h2{font-size:18px}.section-kicker{font-size:8px}.link-grid{grid-template-columns:1fr}.link-card{padding:14px}.site-footer{gap:12px;flex-direction:column}.lightbox{padding:15px}.lightbox-close{top:9px;right:9px;width:43px;height:43px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Интерактивные слои карты */
+.map-canvas{position:relative;width:100%;line-height:0}
+.map-canvas .map-image{width:100%;height:auto;max-height:620px;object-fit:contain}
+.map-overlay{position:absolute;inset:0;overflow:hidden}
+.map-zone{position:absolute;transform:translate(-50%,-50%);border:2px dashed rgba(230,110,65,.9);border-radius:50%;background:rgba(198,83,45,.13);pointer-events:none}
+.map-zone.safe{border-color:#86b879;background:rgba(111,168,91,.16)}
+.map-zone.danger{border-color:#d94b37;background:rgba(200,45,30,.18)}
+.map-marker{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;padding:0;border:2px solid #fff;background:#d65b34;border-radius:50%;box-shadow:0 0 0 4px #d65b3440,0 1px 5px #000;cursor:pointer}
+.map-marker:hover,.map-marker:focus-visible{background:#fff;outline:2px solid #d65b34;outline-offset:3px}
+.map-selection{padding:10px 5px 2px;color:var(--muted);font-size:11px;line-height:1.5;border-top:1px solid var(--line);margin-top:10px}
