@@ -137,6 +137,7 @@ rust-server-page/
 
 При каждом push и pull request GitHub Actions выполняет:
 - проверку синтаксиса `script.js` через Node.js;
+- smoke-тесты конфигурации, DOM-разметки и офлайн-ресурсов;
 - проверку синтаксиса `main.py` через Python 3.12;
 - проверку JSON в `manifest.json` и `config.schema.json`.
 
