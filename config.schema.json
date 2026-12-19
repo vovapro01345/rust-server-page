@@ -282,7 +282,7 @@
     },
     "rustServersId": {
       "type": "string",
-      "pattern": "^\\\\d+$",
+      "pattern": "^\\d+$",
       "description": "Числовой ID сервера в каталоге Rust-Servers."
     }
   },
@@ -320,7 +320,7 @@
         },
         "rustServersId": {
           "type": "string",
-          "pattern": "^\\\\d+$"
+          "pattern": "^\\d+$"
         }
       },
       "required": [

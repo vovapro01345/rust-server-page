@@ -681,7 +681,7 @@
       let requestUrl;
       if (statusProvider === "rust-servers") {
         const serverId = String(cfg.rustServersId || "").trim();
-        if (!/^\\d+$/.test(serverId)) {
+        if (!/^\d+$/.test(serverId)) {
           throw new Error("Для Rust-Servers укажи числовой rustServersId в config.js.");
         }
         requestUrl = "https://rust-servers.ru/web/json-" + serverId + ".json";

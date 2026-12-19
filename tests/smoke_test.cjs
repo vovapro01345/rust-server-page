@@ -43,7 +43,7 @@ if (config.statusProvider !== undefined) {
   assert.ok(["rust-servers", "serverstats"].includes(config.statusProvider), "Configured status provider must be supported");
 }
 if (config.rustServersId !== undefined) {
-  assert.match(String(config.rustServersId), /^\\d+$/, "Rust-Servers ID must be numeric");
+  assert.match(String(config.rustServersId), /^\d+$/, "Rust-Servers ID must be numeric");
 }
 
 const serviceWorker = read("sw.js");
