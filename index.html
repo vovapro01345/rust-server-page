@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Информационная страница Rust-сервера">
+    <meta name="theme-color" content="#ce422b">
     <title>Rust Server</title>
 
+    <link rel="manifest" href="manifest.json">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -17,6 +19,11 @@
 <div class="hazard-stripe" aria-hidden="true"></div>
 <div class="bg-glow" aria-hidden="true"></div>
 
+<!-- Тумблер темы -->
+<button class="theme-toggle" id="theme-toggle" aria-label="Переключить тему" title="Сменить тему">
+    <span class="theme-icon">🌙</span>
+</button>
+
 <main class="container">
 
     <!-- HERO -->
@@ -25,6 +32,10 @@
         <h1 class="logo">RUST</h1>
         <h2 class="hero-name" id="server-name">Загрузка…</h2>
         <p class="hero-desc" id="server-desc"></p>
+        <div class="hero-meta">
+            <span class="meta-chip" id="ping-chip" hidden>⚡ — ms</span>
+            <button class="meta-chip meta-btn" id="share-btn" title="Поделиться">📤 Поделиться</button>
+        </div>
     </header>
 
     <!-- ГЛАВНАЯ КАРТОЧКА -->
@@ -66,25 +77,79 @@
         </a>
     </section>
 
+    <!-- СПАРКЛАЙН + QR -->
+    <section class="split-section">
+        <div class="sparkline-card">
+            <div class="sparkline-header">
+                <span class="sparkline-title">📈 Онлайн за 24ч</span>
+                <span class="sparkline-max" id="spark-max">—</span>
+            </div>
+            <div class="sparkline-wrap" id="sparkline"></div>
+            <div class="sparkline-footer">
+                <span>−24ч</span>
+                <span>сейчас</span>
+            </div>
+        </div>
+        <div class="qr-card">
+            <img id="qr-img" alt="QR код для подключения" loading="lazy">
+            <span class="qr-caption">QR · подключение</span>
+        </div>
+    </section>
+
     <!-- ВАЙП -->
     <section class="wipe-card" id="wipe-card">
         <div class="wipe-icon">💥</div>
         <div class="wipe-info">
             <span class="wipe-label">Следующий вайп</span>
             <span class="wipe-timer" id="wipe-timer">—</span>
+            <span class="wipe-since" id="wipe-since">—</span>
         </div>
     </section>
 
     <!-- ФИЧИ -->
     <section class="features" id="features-grid"></section>
 
+    <!-- ГАЛЕРЕЯ -->
+    <section class="gallery-section" id="gallery-section" hidden>
+        <h3 class="section-title">🖼️ Скриншоты</h3>
+        <div class="gallery-grid" id="gallery-grid"></div>
+    </section>
+
+    <!-- ПРАВИЛА -->
+    <section class="rules-section" id="rules-section" hidden>
+        <h3 class="section-title">📜 Правила сервера</h3>
+        <div class="rules-list" id="rules-list"></div>
+    </section>
+
+    <!-- КОМАНДА -->
+    <section class="team-section" id="team-section" hidden>
+        <h3 class="section-title">👥 Команда</h3>
+        <div class="team-grid" id="team-grid"></div>
+    </section>
+
     <!-- ССЫЛКИ -->
     <section class="links" id="links-section">
-        <a class="link-card" id="discord-link" href="#" target="_blank" rel="noopener">
+        <a class="link-card link-discord" id="discord-link" href="#" target="_blank" rel="noopener">
             <span class="link-icon">💬</span>
             <span class="link-body">
                 <span class="link-title">Discord</span>
                 <span class="link-desc">Присоединяйся к сообществу</span>
+            </span>
+            <span class="link-arrow">→</span>
+        </a>
+        <a class="link-card link-donate" id="donate-link" href="#" target="_blank" rel="noopener">
+            <span class="link-icon">💰</span>
+            <span class="link-body">
+                <span class="link-title">Поддержать сервер</span>
+                <span class="link-desc">Помоги оплатить хостинг</span>
+            </span>
+            <span class="link-arrow">→</span>
+        </a>
+        <a class="link-card link-apply" id="apply-link" href="#" target="_blank" rel="noopener">
+            <span class="link-icon">📝</span>
+            <span class="link-body">
+                <span class="link-title">Заявка в клан</span>
+                <span class="link-desc">Присоединись к команде</span>
             </span>
             <span class="link-arrow">→</span>
         </a>
@@ -95,6 +160,12 @@
         <p class="disclaimer">Rust Server Page · MIT</p>
     </footer>
 </main>
+
+<!-- Лайтбокс для галереи -->
+<div class="lightbox" id="lightbox" hidden>
+    <button class="lightbox-close" id="lightbox-close" aria-label="Закрыть">✕</button>
+    <img id="lightbox-img" alt="">
+</div>
 
 <script src="config.js"></script>
 <script src="script.js"></script>
