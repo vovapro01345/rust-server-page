@@ -264,8 +264,27 @@
     const panel = $("admin-panel");
     const editor = $("config-editor");
     const message = $("admin-message");
+    const validateConfig = (raw) => {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Корнем должен быть JSON-объект.");
+      }
+      const validServer = (server) => server &&
+        typeof server.ip === "string" && server.ip.trim() &&
+        Number.isInteger(Number(server.port)) && Number(server.port) > 0 && Number(server.port) <= 65535;
+      const hasDefaultServer = validServer(parsed);
+      const hasServerList = Array.isArray(parsed.servers) && parsed.servers.some(validServer);
+      if (!hasDefaultServer && !hasServerList) {
+        throw new Error("Укажи ip и port или добавь хотя бы один корректный сервер в servers[].");
+      }
+      if (parsed.refreshInterval !== undefined &&
+          (!Number.isFinite(Number(parsed.refreshInterval)) || Number(parsed.refreshInterval) < 60)) {
+        throw new Error("refreshInterval должен быть не меньше 60 секунд.");
+      }
+      return parsed;
+    };
     const getExportConfig = () => {
-      const exported = JSON.parse(editor.value);
+      const exported = validateConfig(editor.value);
       return "window.SERVER_CONFIG = " + JSON.stringify(exported, null, 2) + ";\n";
     };
     $("admin-toggle").addEventListener("click", () => {
@@ -279,16 +298,7 @@
     });
     $("admin-apply").addEventListener("click", () => {
       try {
-        const parsed = JSON.parse(editor.value);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Корнем должен быть JSON-объект.");
-        const hasDefaultServer = typeof parsed.ip === "string" && parsed.ip.trim() && Number.isInteger(Number(parsed.port)) && Number(parsed.port) > 0 && Number(parsed.port) <= 65535;
-        const hasServerList = Array.isArray(parsed.servers) && parsed.servers.some((server) =>
-          server && typeof server.ip === "string" && server.ip.trim() &&
-          Number.isInteger(Number(server.port)) && Number(server.port) > 0 && Number(server.port) <= 65535
-        );
-        if (!hasDefaultServer && !hasServerList) {
-          throw new Error("Укажи ip и port или добавь хотя бы один корректный сервер в servers[].");
-        }
+        const parsed = validateConfig(editor.value);
         localStorage.setItem(configOverrideKey, JSON.stringify(parsed));
         message.textContent = "Локальная конфигурация сохранена. Перезагружаем страницу…";
         window.location.reload();
@@ -296,17 +306,44 @@
         message.textContent = "Ошибка: " + error.message;
       }
     });
+    const downloadText = (content, filename, mimeType) => {
+      const blob = new Blob([content], { type: mimeType });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
     $("admin-download").addEventListener("click", () => {
       try {
-        const blob = new Blob([getExportConfig()], { type: "text/javascript;charset=utf-8" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = "config.js";
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        downloadText(getExportConfig(), "config.js", "text/javascript;charset=utf-8");
         message.textContent = "Файл config.js подготовлен.";
       } catch (error) {
-        message.textContent = "Ошибка JSON: " + error.message;
+        message.textContent = "Ошибка конфигурации: " + error.message;
+      }
+    });
+    $("admin-download-json").addEventListener("click", () => {
+      try {
+        const parsed = validateConfig(editor.value);
+        downloadText(JSON.stringify(parsed, null, 2) + "\\n", "config.json", "application/json;charset=utf-8");
+        message.textContent = "Файл config.json подготовлен.";
+      } catch (error) {
+        message.textContent = "Ошибка конфигурации: " + error.message;
+      }
+    });
+    const importInput = $("admin-import");
+    $("admin-import-trigger").addEventListener("click", () => importInput.click());
+    importInput.addEventListener("change", async () => {
+      const file = importInput.files && importInput.files[0];
+      if (!file) return;
+      try {
+        const parsed = validateConfig(await file.text());
+        editor.value = JSON.stringify(parsed, null, 2);
+        message.textContent = "Конфигурация загружена в редактор. Нажми «Применить локально» или скачай файл.";
+      } catch (error) {
+        message.textContent = "Не удалось импортировать файл: " + error.message;
+      } finally {
+        importInput.value = "";
       }
     });
     $("admin-reset").addEventListener("click", () => {
