@@ -1,4 +1,4 @@
-const CACHE_NAME = "rust-server-v0.8";
+const CACHE_NAME = "rust-server-v0.9";
 const APP_FILES = ["./", "./index.html", "./style.css", "./script.js", "./config.js", "./manifest.json", "./assets/fonts/fonts.css", "./assets/icons/server.svg", "./assets/icons/theme.svg", "./assets/icons/map.svg", "./assets/icons/calendar.svg", "./assets/icons/event.svg", "./assets/icons/gallery.svg", "./assets/icons/close.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES)).then(() => self.skipWaiting()));
