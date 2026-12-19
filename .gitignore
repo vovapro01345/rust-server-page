@@ -1,0 +1,109 @@
+# ============================================
+#  rust-server-page — .gitignore
+#  Стек: HTML + CSS + Vanilla JS (без сборки)
+# ============================================
+
+# ---------- OS / системный мусор ----------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# ---------- IDE / редакторы ----------
+# VS Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json.example
+
+# JetBrains (WebStorm, IntelliJ, PhpStorm...)
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim / Neovim
+*.swp
+*.swo
+*.swn
+*~
+.netrwhist
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# Atom
+.atom/
+.packages/
+
+# Eclipse / NetBeans
+.project
+.classpath
+.settings/
+nbproject/
+
+# ---------- Секреты и локальные настройки ----------
+.env
+.env.*
+!.env.example
+*.local
+secrets.*
+credentials.*
+
+# ---------- Логи ----------
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ---------- Зависимости (на случай, если однажды добавишь сборку) ----------
+node_modules/
+jspm_packages/
+bower_components/
+
+# ---------- Сборка / артефакты ----------
+dist/
+build/
+out/
+.cache/
+.parcel-cache/
+.vite/
+.next/
+.nuxt/
+.svelte-kit/
+coverage/
+*.tsbuildinfo
+
+# ---------- Временные файлы ----------
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+.cache/
+tmp/
+temp/
+
+# ---------- Прочее ----------
+*.pid
+*.seed
+*.pid.lock
+.DS_Store
+.yarn/
+.pnp.*
