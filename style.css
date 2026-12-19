@@ -926,3 +926,42 @@ body {
         transition-duration: 0.01ms !important;
     }
 }
+
+
+/* ---------- Доступность и микровзаимодействия ---------- */
+:where(a, button, summary, .gallery-item):focus-visible {
+    outline: 2px solid var(--accent-hi);
+    outline-offset: 4px;
+}
+
+button, a, .gallery-item, .feature-card, .team-card, .link-card {
+    -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+    color: #fff;
+    background: var(--accent);
+}
+
+@media (hover: hover) {
+    .feature-card, .team-card, .gallery-item, .link-card {
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .feature-card:hover, .team-card:hover, .gallery-item:hover {
+        transform: translateY(-3px);
+        border-color: var(--border-hi);
+    }
+}
+
+@media (max-width: 560px) {
+    .hero { margin-bottom: 24px; }
+    .hero-meta { gap: 6px; }
+    .main-card { border-radius: 12px; }
+    .info-row { gap: 8px; }
+    .info-value { overflow-wrap: anywhere; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
