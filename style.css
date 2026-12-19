@@ -1,0 +1,336 @@
+/* ============================================
+   rust-server-page — style.css
+   Тема: Rust-inspired
+   ============================================ */
+
+:root {
+    --rust-orange: #CE422B;
+    --rust-dark: #1a1a1a;
+    --rust-metal: #2d2d2d;
+    --rust-light: #e0e0e0;
+    --rust-rust: #8B4513;
+    --rust-green: #4CAF50;
+    --rust-red: #f44336;
+    --rust-yellow: #ffc107;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Roboto Condensed', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--rust-dark);
+    color: var(--rust-light);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---------- Фон с эффектом ржавчины ---------- */
+.rust-bg {
+    position: fixed;
+    inset: 0;
+    background:
+        radial-gradient(circle at 20% 30%, rgba(206, 66, 43, 0.08) 0%, transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(139, 69, 19, 0.10) 0%, transparent 50%),
+        repeating-linear-gradient(
+            45deg,
+            transparent,
+            transparent 2px,
+            rgba(255, 255, 255, 0.01) 2px,
+            rgba(255, 255, 255, 0.01) 4px
+        );
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* ---------- Контейнер ---------- */
+.container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 720px;
+    padding: 20px;
+}
+
+/* ---------- Заголовок ---------- */
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.logo {
+    font-family: 'Russo One', sans-serif;
+    font-size: clamp(3rem, 10vw, 5rem);
+    letter-spacing: 0.15em;
+    color: var(--rust-orange);
+    text-shadow:
+        0 0 20px rgba(206, 66, 43, 0.5),
+        2px 2px 0 #000,
+        4px 4px 0 rgba(0, 0, 0, 0.5);
+    line-height: 1;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    font-size: 0.9rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: #888;
+    font-weight: 700;
+}
+
+/* ---------- Карточка сервера ---------- */
+.server-card {
+    background: linear-gradient(145deg, #252525, #1c1c1c);
+    border: 1px solid #333;
+    border-radius: 8px;
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+    transition: box-shadow 0.3s ease;
+}
+
+.server-card:hover {
+    box-shadow:
+        0 15px 40px rgba(0, 0, 0, 0.8),
+        0 0 30px rgba(206, 66, 43, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    background: linear-gradient(90deg, #2a2a2a, #222);
+    border-bottom: 1px solid #333;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+#server-name {
+    font-family: 'Russo One', sans-serif;
+    font-size: 1.3rem;
+    color: #fff;
+    text-shadow: 1px 1px 2px #000;
+    word-break: break-word;
+}
+
+/* ---------- Статус ---------- */
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+
+.status::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.status.loading {
+    color: var(--rust-yellow);
+    background: rgba(255, 193, 7, 0.15);
+}
+
+.status.online {
+    color: var(--rust-green);
+    background: rgba(76, 175, 80, 0.15);
+    animation: pulse 2s infinite;
+}
+
+.status.offline {
+    color: var(--rust-red);
+    background: rgba(244, 67, 54, 0.15);
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+/* ---------- Тело карточки ---------- */
+.card-body {
+    padding: 24px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.info-item {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.2s ease;
+}
+
+.info-item:hover {
+    border-color: #444;
+}
+
+.label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #888;
+    font-weight: 700;
+}
+
+.value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    word-break: break-all;
+}
+
+/* ---------- Прогресс-бар ---------- */
+.progress-wrapper {
+    margin-bottom: 24px;
+}
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.progress-bar {
+    height: 10px;
+    background: #111;
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid #333;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--rust-orange), #ff6b4a);
+    border-radius: 4px;
+    transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 10px rgba(206, 66, 43, 0.5);
+}
+
+/* ---------- Кнопка подключения ---------- */
+.connect-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(180deg, var(--rust-orange), #a83220);
+    color: #fff;
+    text-decoration: none;
+    font-family: 'Russo One', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    border-radius: 6px;
+    border: 1px solid #e0553a;
+    box-shadow:
+        0 4px 0 #7a2416,
+        0 6px 15px rgba(0, 0, 0, 0.5);
+    transition: all 0.15s ease;
+    text-transform: uppercase;
+}
+
+.connect-btn:hover {
+    background: linear-gradient(180deg, #e0553a, #b83824);
+    transform: translateY(-2px);
+    box-shadow:
+        0 6px 0 #7a2416,
+        0 10px 20px rgba(0, 0, 0, 0.6);
+}
+
+.connect-btn:active {
+    transform: translateY(2px);
+    box-shadow:
+        0 2px 0 #7a2416,
+        0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.connect-btn:focus-visible {
+    outline: 2px solid var(--rust-orange);
+    outline-offset: 3px;
+}
+
+.btn-icon {
+    font-size: 0.9em;
+}
+
+/* ---------- Футер ---------- */
+.footer {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 0.75rem;
+    color: #666;
+    line-height: 1.6;
+}
+
+.disclaimer {
+    font-size: 0.7rem;
+    color: #555;
+    margin-top: 4px;
+}
+
+/* ---------- Адаптивность ---------- */
+@media (max-width: 480px) {
+    .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+    .card-body {
+        padding: 18px;
+    }
+}
+
+/* ---------- Уважение к предпочтениям ---------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
