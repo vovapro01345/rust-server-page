@@ -145,7 +145,8 @@
       serverName: active.name || active.serverName || cfg.serverName,
       description: active.description || cfg.description,
       nextWipeAt: active.wipeAt || cfg.nextWipeAt,
-      statusProvider: active.statusProvider || (active.rustServersId ? "rust-servers" : (baseConfig.statusProvider || (baseConfig.rustServersId ? "rust-servers" : "serverstats"))),
+      statusProvider: active.statusProvider || (active.gameMonitoringId ? "gamemonitoring" : (active.rustServersId ? "rust-servers" : (baseConfig.statusProvider || (baseConfig.gameMonitoringId ? "gamemonitoring" : (baseConfig.rustServersId ? "rust-servers" : "serverstats"))))),
+      gameMonitoringId: active.gameMonitoringId || baseConfig.gameMonitoringId || "",
       rustServersId: active.rustServersId || baseConfig.rustServersId || ""
     });
     if (servers.length < 2) return;
@@ -164,7 +165,8 @@
         serverName: next.name || next.serverName || "Rust Server",
         description: next.description || "",
         nextWipeAt: next.wipeAt || baseConfig.nextWipeAt || "",
-        statusProvider: next.statusProvider || (next.rustServersId ? "rust-servers" : (baseConfig.statusProvider || (baseConfig.rustServersId ? "rust-servers" : "serverstats"))),
+        statusProvider: next.statusProvider || (next.gameMonitoringId ? "gamemonitoring" : (next.rustServersId ? "rust-servers" : (baseConfig.statusProvider || (baseConfig.gameMonitoringId ? "gamemonitoring" : (baseConfig.rustServersId ? "rust-servers" : "serverstats"))))),
+        gameMonitoringId: next.gameMonitoringId || baseConfig.gameMonitoringId || "",
         rustServersId: next.rustServersId || baseConfig.rustServersId || ""
       });
       if (activeRequestController) activeRequestController.abort();
@@ -672,14 +674,21 @@
     const controller = new AbortController();
     activeRequestController = controller;
 
-    const statusProvider = String(cfg.statusProvider || (cfg.rustServersId ? "rust-servers" : "serverstats")).trim().toLowerCase();
-    let providerName = statusProvider === "rust-servers" ? "Rust-Servers" : "ServerStats";
+    const statusProvider = String(cfg.statusProvider || (cfg.gameMonitoringId ? "gamemonitoring" : (cfg.rustServersId ? "rust-servers" : "serverstats"))).trim().toLowerCase();
+    const providerNames = { gamemonitoring: "GAMEMONITORING", "rust-servers": "Rust-Servers", serverstats: "ServerStats" };
+    const providerName = providerNames[statusProvider] || statusProvider;
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     const started = performance.now();
 
     try {
       let requestUrl;
-      if (statusProvider === "rust-servers") {
+      if (statusProvider === "gamemonitoring") {
+        const serverId = String(cfg.gameMonitoringId || "").trim();
+        if (!/^\d+$/.test(serverId)) {
+          throw new Error("Для GAMEMONITORING укажи числовой gameMonitoringId в config.js.");
+        }
+        requestUrl = "https://api.gamemonitoring.ru/servers/" + serverId + "?v=1.0.0";
+      } else if (statusProvider === "rust-servers") {
         const serverId = String(cfg.rustServersId || "").trim();
         if (!/^\d+$/.test(serverId)) {
           throw new Error("Для Rust-Servers укажи числовой rustServersId в config.js.");
@@ -697,12 +706,12 @@
         throw new Error("Неизвестный statusProvider: " + statusProvider);
       }
 
+      // Не задаём cache-control / pragma вручную: некоторые API не принимают
+      // дополнительные заголовки и могут отвечать 400 на preflight.
       const response = await fetch(requestUrl, {
         method: "GET",
-        headers: { "Accept": "application/json, */*" },
         mode: "cors",
         credentials: "omit",
-        cache: "no-store",
         signal: controller.signal
       });
 
@@ -733,10 +742,11 @@
         throw error;
       }
 
-      // Некоторые версии API оборачивают полезные данные в поле data.
-      const data = payload && payload.data && typeof payload.data === "object"
-        ? payload.data
-        : payload;
+      // GAMEMONITORING отдаёт объект сервера в payload.response;
+      // другие провайдеры могут использовать payload.data или корневой объект.
+      const data = payload && payload.response && typeof payload.response === "object"
+        ? payload.response
+        : (payload && payload.data && typeof payload.data === "object" ? payload.data : payload);
 
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new Error("Неожиданный формат ответа " + providerName);
@@ -773,7 +783,7 @@
       const current = toNumber(firstDefined(
         players.online, players.current, players.count,
         typeof data.players === "object" ? undefined : data.players,
-        data.players_online, data.player_count, data.onlinePlayers
+        data.numplayers, data.players_online, data.player_count, data.onlinePlayers
       ));
       const maximum = toNumber(firstDefined(
         players.max, players.maximum, players.limit,

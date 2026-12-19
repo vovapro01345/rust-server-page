@@ -9,9 +9,9 @@ window.SERVER_CONFIG = {
   serverName: "[EU] Facepunch 1",
   badge: "OFFICIAL SERVER / DEMO",
   description: "Демонстрация шаблона на официальном сервере Facepunch в Европе. Rust Server Page не связан с Facepunch Studios.",
-  // Rust-Servers JSON API: данные кэшируются провайдером примерно на 5 минут.
-  statusProvider: "rust-servers",
-  rustServersId: "4198",
+  // Публичный GAMEMONITORING API. ID 6572124 — [EU] Facepunch 1.
+  statusProvider: "gamemonitoring",
+  gameMonitoringId: "6572124",
   refreshInterval: 300,
 
   servers: [
@@ -20,8 +20,8 @@ window.SERVER_CONFIG = {
       name: "[EU] Facepunch 1",
       ip: "79.137.98.16",
       port: 28015,
-      statusProvider: "rust-servers",
-      rustServersId: "4198",
+      statusProvider: "gamemonitoring",
+      gameMonitoringId: "6572124",
       description: "Официальный европейский сервер Facepunch. Адрес приведён как пример для демонстрации шаблона.",
       wipeAt: ""
     }

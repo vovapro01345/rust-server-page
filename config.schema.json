@@ -275,6 +275,7 @@
     "statusProvider": {
       "type": "string",
       "enum": [
+        "gamemonitoring",
         "rust-servers",
         "serverstats"
       ],
@@ -284,6 +285,11 @@
       "type": "string",
       "pattern": "^\\d+$",
       "description": "Числовой ID сервера в каталоге Rust-Servers."
+    },
+    "gameMonitoringId": {
+      "type": "string",
+      "pattern": "^\\\\d+$",
+      "description": "Числовой ID сервера в GAMEMONITORING."
     }
   },
   "$defs": {
@@ -314,6 +320,7 @@
         "statusProvider": {
           "type": "string",
           "enum": [
+            "gamemonitoring",
             "rust-servers",
             "serverstats"
           ]
@@ -321,6 +328,10 @@
         "rustServersId": {
           "type": "string",
           "pattern": "^\\d+$"
+        },
+        "gameMonitoringId": {
+          "type": "string",
+          "pattern": "^\\\\d+$"
         }
       },
       "required": [

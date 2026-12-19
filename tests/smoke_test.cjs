@@ -38,9 +38,14 @@ assert.ok(schema.properties.branding, "Schema must describe branding");
 assert.ok(schema.properties.sections, "Schema must describe section visibility");
 assert.ok(schema.properties.statusProvider, "Schema must describe status providers");
 assert.ok(schema.properties.rustServersId, "Schema must describe Rust-Servers IDs");
+assert.ok(schema.properties.gameMonitoringId, "Schema must describe GAMEMONITORING IDs");
+assert.ok(schema.$defs.server.properties.gameMonitoringId, "Server schema must allow a per-server GAMEMONITORING ID");
 assert.ok(schema.$defs.server.properties.rustServersId, "Server schema must allow a per-server Rust-Servers ID");
 if (config.statusProvider !== undefined) {
-  assert.ok(["rust-servers", "serverstats"].includes(config.statusProvider), "Configured status provider must be supported");
+  assert.ok(["gamemonitoring", "rust-servers", "serverstats"].includes(config.statusProvider), "Configured status provider must be supported");
+}
+if (config.gameMonitoringId !== undefined) {
+  assert.match(String(config.gameMonitoringId), /^\\d+$/, "GAMEMONITORING ID must be numeric");
 }
 if (config.rustServersId !== undefined) {
   assert.match(String(config.rustServersId), /^\d+$/, "Rust-Servers ID must be numeric");

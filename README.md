@@ -34,19 +34,21 @@ https://vovapro01345.github.io/rust-server-page/
 
 ## API и источники данных
 
-По умолчанию демо использует **Rust-Servers.ru** — JSON API с кэшированием на стороне каталога (обновление примерно раз в 5 минут). Собственный сервер, Worker и API-ключ в проекте не добавляются.
+По умолчанию демо использует **GAMEMONITORING API**. В каталоге есть именно сервер `[EU] Facepunch 1` с адресом `79.137.98.16:28015` и ID `6572124`.
 
-Для демонстрационного сервера Facepunch используется ID `4198`:
+Публичный метод API:
 
 ```text
-https://rust-servers.ru/web/json-4198.json
+GET https://api.gamemonitoring.ru/servers/6572124?v=1.0.0
 ```
 
-В `config.js`:
+Ответ содержит объект `response`; поля онлайна — `status`, `numplayers`, `maxplayers`, `map` и `name`. Версия `v=1.0.0` указана явно, чтобы не зависеть от версии API по умолчанию. Документация: https://gamemonitoring.ru/developers/docs/api.
+
+Настройка в `config.js`:
 
 ```js
-statusProvider: "rust-servers",
-rustServersId: "4198",
+statusProvider: "gamemonitoring",
+gameMonitoringId: "6572124",
 refreshInterval: 300,
 
 servers: [
@@ -55,17 +57,19 @@ servers: [
     name: "Мой Rust-сервер",
     ip: "127.0.0.1",
     port: 28015,
-    statusProvider: "rust-servers",
-    rustServersId: "ВАШ_ID_ИЗ_RUST_SERVERS"
+    statusProvider: "gamemonitoring",
+    gameMonitoringId: "ВАШ_ID_ИЗ_GAMEMONITORING"
   }
 ]
 ```
 
-Rust-Servers документирует поля `players`, `maxplayers`, `status`, `mapname`, `hostname`, `ping` и другие. Для каждого сервера укажи его собственный ID из каталога. API-описание: https://www.rust-servers.ru/api.
+Для каждого сервера укажи его собственный ID из GAMEMONITORING. API также поддерживает другие публичные поля сервера и может возвращать ошибки в объекте `error`.
 
-**Важно о CORS:** документация Rust-Servers описывает JSON API для встраивания на сайты, но не обещает явно заголовок `Access-Control-Allow-Origin`. Поэтому окончательно подтвердить прямой доступ из браузера можно только проверкой на опубликованной странице. Если браузер покажет ошибку CORS, статический GitHub Pages не сможет прочитать этот JSON напрямую: нужен API, который разрешает CORS, или серверная прослойка. `mode: "no-cors"` не решает проблему — ответ станет нечитаемым для JavaScript.
+**Важно о CORS:** документация описывает публичный GET-метод и формат ответа, но отдельно не гарантирует CORS для любого сайта. Поэтому проверь endpoint с GitHub Pages в браузере. Если увидишь именно CORS-ошибку, а не HTTP-код API, статическая страница не сможет прочитать ответ напрямую без разрешения от API.
 
-В качестве альтернативы можно переключить `statusProvider` на `"serverstats"`; в этом режиме используется старый endpoint ServerStats. Он может отклонять запросы с чужих доменов ошибкой `403 cross_origin`. Для серверов без записи в Rust-Servers нужен другой публичный источник, который разрешает CORS и отслеживает именно этот адрес.
+Дополнительные провайдеры остаются доступны через `statusProvider`:
+- `"rust-servers"` — JSON API Rust-Servers, ID задаётся через `rustServersId`. Если каталог возвращает `400`, нужно использовать актуальный ID, который выдан для интеграции.
+- `"serverstats"` — старый endpoint ServerStats. Он может отклонять запросы с чужих доменов ошибкой `403 cross_origin`.
 
 Если API не отвечает, сайт показывает «API недоступен» или «Нет обновления», а не объявляет игровой сервер выключенным. Последний успешный статус сохраняется локально в браузере до 7 дней. Ошибки API не записываются как падение сервера в uptime.
 
@@ -76,7 +80,7 @@ Rust-Servers документирует поля `players`, `maxplayers`, `statu
 
 | Возможность | Как работает / настраивается |
 |---|---|
-| Статус и онлайн | Выбираемый API: Rust-Servers.ru или ServerStats |
+| Статус и онлайн | Выбираемый API: GAMEMONITORING, Rust-Servers.ru или ServerStats |
 | Подключение к серверу | Steam-ссылка с host и port |
 | Копирование IP | Кнопка копирования |
 | История онлайна | Локальная история в браузере посетителя |
@@ -129,7 +133,8 @@ rust-server-page/
 
 - `ip`, `port` — адрес своего сервера.
 - `statusProvider` — `rust-servers` или `serverstats`.
-- `rustServersId` — ID сервера в каталоге Rust-Servers; для нескольких серверов задаётся внутри каждого объекта `servers[]`.
+- `gameMonitoringId` — ID сервера в GAMEMONITORING; для нескольких серверов задаётся внутри каждого объекта `servers[]`.
+- `rustServersId` — ID сервера в каталоге Rust-Servers, если выбран этот провайдер.
 - `serverName`, `badge`, `description` — название и описание.
 - `branding` — заголовок вкладки, логотип и цвета.
 - `sections` — включение и отключение секций.
