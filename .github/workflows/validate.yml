@@ -28,6 +28,9 @@ jobs:
       - name: Check JavaScript syntax
         run: node --check script.js
 
+      - name: Run template smoke tests
+        run: node tests/smoke_test.cjs
+
       - name: Check Python syntax
         run: python -m py_compile main.py
 
