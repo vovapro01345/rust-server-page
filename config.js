@@ -1,66 +1,90 @@
-/* Конфигурация страницы Rust-сервера.
-   Все поля можно менять без редактирования script.js. */
+/* Конфигурация Rust Server Page.
+   Все публичные настройки хранятся здесь. Не добавляй API-ключи и пароли. */
 
 window.SERVER_CONFIG = {
-  ip: "long.eueast.rustoria.co",
-  port: 28010,
-  serverName: "Пример Rust-сервера",
-  badge: "DEMO / TEMPLATE",
-  description: "Демонстрационная конфигурация. Адрес long.eueast.rustoria.co:28010 используется только как пример подключения. Замените его на адрес своего сервера.",
+  // Демонстрационный сервер из официальной вкладки Rust.
+  // Это не официальный сайт Facepunch и не означает партнёрство.
+  ip: "79.137.98.16",
+  port: 28015,
+  serverName: "[EU] Facepunch 1",
+  badge: "OFFICIAL SERVER / DEMO",
+  description: "Демонстрация шаблона на официальном сервере Facepunch в Европе. Rust Server Page не связан с Facepunch Studios.",
   refreshInterval: 60,
 
-  // Список серверов для переключателя. Добавляй новые объекты с уникальным id.
   servers: [
-    { id: "main", name: "Основной сервер", ip: "long.eueast.rustoria.co", port: 28010, description: "Демонстрационный сервер — замени адрес на свой.", wipeAt: "" }
+    {
+      id: "facepunch-eu-1",
+      name: "[EU] Facepunch 1",
+      ip: "79.137.98.16",
+      port: 28015,
+      description: "Официальный европейский сервер Facepunch. Адрес приведён как пример для демонстрации шаблона.",
+      wipeAt: ""
+    }
   ],
-  nextWipeAt: "", // ISO 8601, например 2027-01-01T18:00:00Z
 
-  leaderboard: [
-    // { name: "PlayerName", score: 1250, metric: "часов" }
-  ],
-  news: [
-    // { title: "Открытие сервера", date: "2026-12-19", text: "Добро пожаловать!", url: "https://example.com" }
-  ],
-
-  // Карта: заполни seed и размер текущей карты, если они известны.
-  mapSeed: null,
-  mapSize: 4750,
+  // Публичные сведения о текущей карте по данным каталога RustData на 19.12.2026.
+  // Seed и размер могут измениться после вайпа.
+  mapSeed: 1291435108,
+  mapSize: 4500,
   mapImageUrl: "",
-  // Координаты Rust: X и Z в метрах относительно центра карты.
-  mapMarkers: [
-    // { name: "Launch Site", x: 420, z: -310, description: "Монумент" }
-  ],
-  // Радиус зоны задаётся в метрах.
-  mapZones: [
-    // { name: "Safe zone", x: 0, z: 0, radius: 250, type: "safe" }
-  ],
+  mapMarkers: [],
+  mapZones: [],
 
-  // Галерея: укажи пути к изображениям в репозитории, например assets/gallery/base-01.jpg.
-  gallery: [
-    // { title: "База у берега", src: "assets/gallery/base-01.jpg" }
-  ],
+  nextWipeAt: "",
+  wipeHistory: [],
 
-  // Добавляй реальные даты вайпов в формате ISO 8601 UTC.
-  wipeHistory: [
-    // { label: "Декабрьский вайп", date: "2026-12-03T19:00:00Z", note: "Карта + BP" }
-  ],
+  leaderboard: [],
+  news: [],
 
-  // Справочник событий Rust. Это не live-статус активных событий.
+  gallery: [],
+
+  // Это справочник игровых событий, а не определение активных событий сервера.
   events: [
-    { name: "Cargo Ship", description: "Грузовой корабль с контейнерами и тяжёлой охраной." },
+    { name: "Cargo Ship", description: "Грузовой корабль с контейнерами и охраной." },
     { name: "CH-47 Chinook", description: "Транспортный вертолёт и событие с locked crate." },
-    { name: "Patrol Helicopter", description: "Патрульный вертолёт в воздушном пространстве." },
+    { name: "Patrol Helicopter", description: "Патрульный вертолёт." },
     { name: "Airdrop", description: "Самолёт сбрасывает груз с припасами." },
     { name: "Bradley APC", description: "Боевая машина на территории Launch Site." }
   ],
 
-  rules: [
-    { title: "Запрет читов", text: "Использование читов и стороннего ПО для получения преимущества запрещено." },
-    { title: "Уважение", text: "Соблюдайте правила общения и уважайте других игроков." },
-    { title: "Эксплойты", text: "Использование ошибок игры для получения преимущества запрещено." }
+  rules: [],
+  team: [],
+
+  // Брендинг сайта можно менять без редактирования CSS.
+  branding: {
+    pageTitle: "Rust Server Page — Official Server Demo",
+    accent: "#c6532d",
+    accentLight: "#ef7549",
+    logoUrl: ""
+  },
+
+  // Спрячь ненужные секции или измени их порядок.
+  sections: {
+    status: true,
+    map: true,
+    gallery: true,
+    wipe: true,
+    events: true,
+    leaderboard: true,
+    news: true,
+    uptime: true,
+    rules: true,
+    team: true,
+    editor: true,
+    links: true
+  },
+  sectionOrder: [
+    "map",
+    "gallery",
+    "wipe-events",
+    "community",
+    "uptime",
+    "rules",
+    "team",
+    "editor",
+    "links"
   ],
 
-  team: [],
   discord: "",
   donate: "",
   apply: ""
