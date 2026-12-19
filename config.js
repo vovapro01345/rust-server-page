@@ -13,6 +13,14 @@ window.SERVER_CONFIG = {
   mapSeed: null,
   mapSize: 4750,
   mapImageUrl: "",
+  // Координаты Rust: X и Z в метрах относительно центра карты.
+  mapMarkers: [
+    // { name: "Launch Site", x: 420, z: -310, description: "Монумент" }
+  ],
+  // Радиус зоны задаётся в метрах.
+  mapZones: [
+    // { name: "Safe zone", x: 0, z: 0, radius: 250, type: "safe" }
+  ],
 
   // Галерея: укажи пути к изображениям в репозитории, например assets/gallery/base-01.jpg.
   gallery: [
