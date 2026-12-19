@@ -129,9 +129,6 @@ rust-server-page/
 - проверку синтаксиса `main.py` через Python 3.12;
 - проверку JSON в `manifest.json` и `config.schema.json`.
 
-## Лицензия
-
-MIT — см. [LICENSE](LICENSE).
 
 
 ## Карта: управление
@@ -158,3 +155,6 @@ mapZones: [
 
 Репозиторий открыт под лицензией MIT. Нажмите **Code → Download ZIP** или сделайте Fork, затем измените только `config.js` и собственные файлы в `assets/`. Для статического размещения достаточно загрузить содержимое проекта на хостинг с поддержкой HTML/CSS/JavaScript. GitHub Pages подходит; `main.py` нужен только для локального запуска и не является обязательным backend.
 
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).
