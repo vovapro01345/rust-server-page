@@ -3,7 +3,7 @@
    Network-first for app files, cache-first for assets
    ============================================ */
 
-const CACHE_NAME = 'rust-server-v0.2';
+const CACHE_NAME = 'rust-server-v0.3';
 const ASSETS = [
     './',
     './index.html',
