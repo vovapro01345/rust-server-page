@@ -1,7 +1,7 @@
 {
-  "name": "Rust Server Page",
-  "short_name": "Rust Server",
-  "description": "Статус, карта, вайпы и события Rust-сервера",
+  "name": "Rust Server Page — Template",
+  "short_name": "Rust Template",
+  "description": "Шаблон сайта для создателей Rust-серверов",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#100f0e",
