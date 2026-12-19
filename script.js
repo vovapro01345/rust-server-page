@@ -584,9 +584,13 @@
     $("live-dot").className = state;
   }
 
+  function historyStorageKey() {
+    return "rust-page-history:" + String(cfg.ip || "server") + ":" + String(cfg.port || "");
+  }
+
   function loadSamples() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(historyKey) || "[]");
+      const parsed = JSON.parse(localStorage.getItem(historyStorageKey()) || "[]");
       if (!Array.isArray(parsed)) return [];
       const cutoff = Date.now() - historyWindow;
       return parsed.filter((sample) => Number.isFinite(sample.t) && Number.isFinite(sample.p) && sample.t >= cutoff);
@@ -603,7 +607,7 @@
     } else {
       samples.push({ t: now, p: players });
     }
-    try { localStorage.setItem(historyKey, JSON.stringify(samples)); } catch {}
+    try { localStorage.setItem(historyStorageKey(), JSON.stringify(samples)); } catch {}
   }
 
   function renderHistory() {
