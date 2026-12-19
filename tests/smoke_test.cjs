@@ -40,6 +40,16 @@ assert.ok(schema.properties.statusProvider, "Schema must describe status provide
 assert.ok(schema.properties.rustServersId, "Schema must describe Rust-Servers IDs");
 assert.ok(schema.properties.gameMonitoringId, "Schema must describe GAMEMONITORING IDs");
 assert.ok(schema.$defs.server.properties.gameMonitoringId, "Server schema must allow a per-server GAMEMONITORING ID");
+for (const idKey of ["gameMonitoringId", "rustServersId"]) {
+  const pattern = new RegExp(schema.properties[idKey].pattern);
+  assert.ok(pattern.test("6572124"), `${idKey} schema must accept numeric IDs`);
+  assert.ok(!pattern.test("not-a-number"), `${idKey} schema must reject non-numeric IDs`);
+}
+for (const idKey of ["gameMonitoringId", "rustServersId"]) {
+  const pattern = new RegExp(schema.$defs.server.properties[idKey].pattern);
+  assert.ok(pattern.test("6572124"), `per-server ${idKey} schema must accept numeric IDs`);
+  assert.ok(!pattern.test("not-a-number"), `per-server ${idKey} schema must reject non-numeric IDs`);
+}
 assert.ok(schema.$defs.server.properties.rustServersId, "Server schema must allow a per-server Rust-Servers ID");
 if (config.statusProvider !== undefined) {
   assert.ok(["gamemonitoring", "rust-servers", "serverstats"].includes(config.statusProvider), "Configured status provider must be supported");

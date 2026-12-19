@@ -288,7 +288,7 @@
     },
     "gameMonitoringId": {
       "type": "string",
-      "pattern": "^\\\\d+$",
+      "pattern": "^\\d+$",
       "description": "Числовой ID сервера в GAMEMONITORING."
     }
   },
@@ -331,7 +331,7 @@
         },
         "gameMonitoringId": {
           "type": "string",
-          "pattern": "^\\\\d+$"
+          "pattern": "^\\d+$"
         }
       },
       "required": [
