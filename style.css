@@ -179,3 +179,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 @media(max-width:520px){.map-controls{right:6px;top:6px;gap:3px}.map-controls button{width:30px;height:30px}.map-controls select{max-width:92px;height:30px}}
 
 #admin-import{display:none}
+
+
+/* Configurable page accents and section layout */
+.panel-heading-actions{display:flex;align-items:center;gap:12px}
+.refresh-button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);padding:6px 9px;font:700 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.1em;cursor:pointer}
+.refresh-button:hover:not(:disabled){color:var(--text);border-color:var(--accent)}
+.refresh-button:disabled{opacity:.55;cursor:wait}
+#brand-logo{object-fit:contain}
+.split-panels:has(>article[hidden]){grid-template-columns:1fr}
+.split-panels:has(>article[hidden])>article:not([hidden]){grid-column:1/-1}
+@media(max-width:520px){.panel-heading-actions{gap:7px}.refresh-button{padding:5px 7px;font-size:8px}.panel-heading{align-items:flex-start}}
