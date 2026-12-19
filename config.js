@@ -51,7 +51,7 @@ const SERVER_CONFIG = {
     gallery: [],
 
     // --- ССЫЛКИ ---
-    discord: "https://rustoria.co/vanilla/rules",
-    donate:  "https://boosty.to/your-page",
-    apply:   "https://forms.gle/your-form"
+    discord: "",
+    donate:  "",
+    apply:   ""
 };

@@ -4,11 +4,13 @@
    ============================================ */
 
 (async function init() {
-    const cfg = SERVER_CONFIG;
+    const cfg = typeof SERVER_CONFIG !== 'undefined' ? SERVER_CONFIG : {};
     const HISTORY_KEY = 'rust-server-history-' + cfg.ip;
     const THEME_KEY = 'rust-server-theme';
     const HISTORY_MAX = 144;          // ~24ч при шаге 10 мин
     const HISTORY_STEP_MS = 600_000;  // 10 минут
+    let isFetching = false;
+    let hasSuccessfulResponse = false;
 
     // ---------- Проверка конфига ----------
     if (!cfg.ip || cfg.ip === "YOUR_SERVER_IP") {
@@ -81,7 +83,8 @@
     // ============================================
 
     function setupTheme() {
-        const saved = localStorage.getItem(THEME_KEY);
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch {}
         if (saved === 'light' || saved === 'dark') {
             document.documentElement.setAttribute('data-theme', saved);
         } else {
@@ -94,7 +97,7 @@
             const cur = document.documentElement.getAttribute('data-theme');
             const next = cur === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', next);
-            localStorage.setItem(THEME_KEY, next);
+            try { localStorage.setItem(THEME_KEY, next); } catch {}
             updateThemeIcon();
         });
     }
@@ -118,9 +121,9 @@
         }
         grid.innerHTML = features.map(f => `
             <div class="feature-card">
-                <span class="feature-icon">${f.icon}</span>
-                <div class="feature-title">${f.title}</div>
-                <div class="feature-desc">${f.desc}</div>
+                <span class="feature-icon">${escapeHTML(f.icon)}</span>
+                <div class="feature-title">${escapeHTML(f.title)}</div>
+                <div class="feature-desc">${escapeHTML(f.desc)}</div>
             </div>
         `).join("");
     }
@@ -168,8 +171,8 @@
         section.hidden = false;
         list.innerHTML = rules.map(r => `
             <details class="rule-item">
-                <summary>${r.title}</summary>
-                <div class="rule-text">${r.text}</div>
+                <summary>${escapeHTML(r.title)}</summary>
+                <div class="rule-text">${escapeHTML(r.text)}</div>
             </details>
         `).join("");
     }
@@ -182,13 +185,13 @@
         grid.innerHTML = team.map(t => {
             const initial = (t.name || '?')[0].toUpperCase();
             const avatar = t.avatar
-                ? `<img src="${t.avatar}" alt="${t.name}">`
+                ? `<img src="${escapeHTML(t.avatar)}" alt="${escapeHTML(t.name)}">`
                 : initial;
             return `
                 <div class="team-card">
                     <div class="team-avatar">${avatar}</div>
-                    <div class="team-name">${t.name}</div>
-                    <div class="team-role">${t.role}</div>
+                    <div class="team-name">${escapeHTML(t.name)}</div>
+                    <div class="team-role">${escapeHTML(t.role)}</div>
                 </div>
             `;
         }).join("");
@@ -269,6 +272,8 @@
     }
 
     async function fetchServerData() {
+        if (isFetching) return;
+        isFetching = true;
         const url =
             `https://serverstats.cc/api/v1/tools/status` +
             `?game=rust&host=${encodeURIComponent(cfg.ip)}&port=${cfg.port}`;
@@ -276,7 +281,11 @@
         const t0 = performance.now();
 
         try {
-            const res = await fetch(url);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 12000);
+            let res;
+            try { res = await fetch(url, { signal: controller.signal, cache: 'no-store' }); }
+            finally { clearTimeout(timeoutId); }
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
             const data = await res.json();
@@ -310,12 +319,14 @@
 
             // --- Статус ---
             setStatus("online", "Онлайн");
+            hasSuccessfulResponse = true;
+            document.getElementById("server-desc").textContent = cfg.description || "Сервер доступен для подключения";
 
             // --- Ping (замер до API) ---
             const ping = Math.round(performance.now() - t0);
             const pingChip = document.getElementById('ping-chip');
             pingChip.hidden = false;
-            pingChip.textContent = `⚡ ${ping} ms`;
+            pingChip.textContent = `⚡ API ${ping} ms`;
 
             // --- История онлайна ---
             pushHistory(players);
@@ -323,13 +334,15 @@
 
         } catch (err) {
             console.error("ServerStats API error:", err);
-            setStatus("offline", "Офлайн");
-            document.getElementById("players").textContent     = "—";
-            document.getElementById("max-players").textContent = "—";
-            document.getElementById("map").textContent         = "—";
-            document.getElementById("queue").textContent       = "—";
-            document.getElementById("progress").style.width    = "0%";
-            document.getElementById('ping-chip').hidden        = true;
+            if (hasSuccessfulResponse) {
+                setStatus("loading", "Нет обновления");
+            } else {
+                setStatus("offline", err.name === "AbortError" ? "Тайм-аут API" : "Нет данных");
+                document.getElementById("server-desc").textContent = "Не удалось получить статус сервера. Проверьте адрес и доступность API.";
+            }
+            document.getElementById('ping-chip').hidden = true;
+        } finally {
+            isFetching = false;
         }
     }
 
@@ -390,6 +403,12 @@
             </svg>
         `;
         maxEl.textContent = `max ${max}`;
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>\"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;'
+        })[ch]);
     }
 
     function setStatus(state, text) {

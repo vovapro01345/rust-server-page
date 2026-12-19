@@ -1,9 +1,9 @@
 /* ============================================
    rust-server-page — sw.js
-   Простой service worker: cache-first для статики
+   Network-first for app files, cache-first for assets
    ============================================ */
 
-const CACHE_NAME = 'rust-server-v0.1';
+const CACHE_NAME = 'rust-server-v0.2';
 const ASSETS = [
     './',
     './index.html',
@@ -13,7 +13,7 @@ const ASSETS = [
     './manifest.json'
 ];
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
             .then(cache => cache.addAll(ASSETS))
@@ -21,33 +21,45 @@ self.addEventListener('install', (event) => {
     );
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(keys =>
             Promise.all(
-                keys.filter(k => k !== CACHE_NAME)
-                    .map(k => caches.delete(k))
+                keys.filter(key => key.startsWith('rust-server-') && key !== CACHE_NAME)
+                    .map(key => caches.delete(key))
             )
         ).then(() => self.clients.claim())
     );
 });
 
-self.addEventListener('fetch', (event) => {
-    const url = event.request.url;
+self.addEventListener('fetch', event => {
+    const request = event.request;
+    const url = new URL(request.url);
 
-    // Не кэшируем внешние запросы (Steam API, QR, шрифты)
-    if (!url.startsWith(self.location.origin)) return;
+    if (url.origin !== self.location.origin || request.method !== 'GET') return;
+
+    const isAppFile = request.mode === 'navigate' || /\.(?:js|css)$/.test(url.pathname);
+
+    const updateCache = response => {
+        if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        }
+        return response;
+    };
+
+    if (isAppFile) {
+        event.respondWith(
+            fetch(request)
+                .then(updateCache)
+                .catch(async () => (await caches.match(request)) || caches.match('./index.html'))
+        );
+        return;
+    }
 
     event.respondWith(
-        caches.match(event.request).then(cached => {
-            if (cached) return cached;
-            return fetch(event.request).then(res => {
-                if (res.ok) {
-                    const clone = res.clone();
-                    caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
-                }
-                return res;
-            });
-        }).catch(() => caches.match('./index.html'))
+        caches.match(request).then(cached =>
+            cached || fetch(request).then(updateCache)
+        )
     );
 });
