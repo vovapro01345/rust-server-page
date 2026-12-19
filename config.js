@@ -1,57 +1,46 @@
-/* ============================================
-   rust-server-page — config.js
-   ============================================ */
+/* Конфигурация страницы Rust-сервера.
+   Все поля можно менять без редактирования script.js. */
 
-const SERVER_CONFIG = {
-    // --- СЕРВЕР ---
-    ip: "long.eueast.rustoria.co",
-    port: 28010,
+window.SERVER_CONFIG = {
+  ip: "long.eueast.rustoria.co",
+  port: 28010,
+  serverName: "Rustoria EU East Long",
+  badge: "LONG",
+  description: "Rustoria EU East Long — vanilla сервер с ежемесячным вайпом.",
+  refreshInterval: 60,
 
-    // --- ОПИСАНИЕ ---
-    badge: "LONG",
-    description: "Rustoria EU East Long — vanilla сервер с ежемесячным вайпом",
+  // Карта: заполни seed и размер текущей карты, если они известны.
+  mapSeed: null,
+  mapSize: 4750,
+  mapImageUrl: "",
 
-    // --- АВТООБНОВЛЕНИЕ ---
-    // ServerStats: не чаще 10 проверок/мин и 60/час с IP.
-    // 60 секунд — безопасный интервал.
-    refreshInterval: 60,
+  // Галерея: укажи пути к изображениям в репозитории, например assets/gallery/base-01.jpg.
+  gallery: [
+    // { title: "База у берега", src: "assets/gallery/base-01.jpg" }
+  ],
 
-    // --- ВАЙП ---
-    wipeDay: 4,
-    wipeHour: 19,
-    wipeCycleDays: 30,
-    lastWipeDate: "2024-11-28T19:00:00Z",
+  // Добавляй реальные даты вайпов в формате ISO 8601 UTC.
+  wipeHistory: [
+    // { label: "Декабрьский вайп", date: "2026-12-03T19:00:00Z", note: "Карта + BP" }
+  ],
 
-    // --- ФИЧИ ---
-    features: [
-        { icon: "⚡", title: "Vanilla",       desc: "Без модов и рейтов" },
-        { icon: "🗺️", title: "Map 4750",      desc: "Большая процедурная карта" },
-        { icon: "👥", title: "Max 200",       desc: "До 200 игроков" },
-        { icon: "🛡️", title: "Active Admins", desc: "Модерация 24/7" }
-    ],
+  // Справочник событий Rust. Это не live-статус активных событий.
+  events: [
+    { name: "Cargo Ship", description: "Грузовой корабль с контейнерами и тяжёлой охраной." },
+    { name: "CH-47 Chinook", description: "Транспортный вертолёт и событие с locked crate." },
+    { name: "Patrol Helicopter", description: "Патрульный вертолёт в воздушном пространстве." },
+    { name: "Airdrop", description: "Самолёт сбрасывает груз с припасами." },
+    { name: "Bradley APC", description: "Боевая машина на территории Launch Site." }
+  ],
 
-    // --- ПРАВИЛА ---
-    rules: [
-        { title: "Запрет читов", text: "Любое использование читов, макросов и стороннего ПО — мгновенный бан без разбора." },
-        { title: "Без оскорблений", text: "Уважайте других игроков. Токсичность наказывается временным баном." },
-        { title: "Рейд-лимиты", text: "Рейд чужой базы разрешён в любое время. Ограничений по времени нет." },
-        { title: "Запрет эксплойтов", text: "Использование багов игры для преимущества — бан." },
-        { title: "Активность", text: "Низкая активность в течение 7 дней может привести к удалению базы." }
-    ],
+  rules: [
+    { title: "Запрет читов", text: "Использование читов и стороннего ПО для получения преимущества запрещено." },
+    { title: "Уважение", text: "Соблюдайте правила общения и уважайте других игроков." },
+    { title: "Эксплойты", text: "Использование ошибок игры для получения преимущества запрещено." }
+  ],
 
-    // --- КОМАНДА ---
-    team: [
-        { name: "Owner",    role: "Основатель",     avatar: "" },
-        { name: "Admin1",   role: "Главный админ",  avatar: "" },
-        { name: "Mod1",     role: "Модератор",      avatar: "" },
-        { name: "Mod2",     role: "Модератор",      avatar: "" }
-    ],
-
-    // --- ГАЛЕРЕЯ ---
-    gallery: [],
-
-    // --- ССЫЛКИ ---
-    discord: "",
-    donate:  "",
-    apply:   ""
+  team: [],
+  discord: "",
+  donate: "",
+  apply: ""
 };
