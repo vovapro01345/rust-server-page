@@ -244,52 +244,113 @@
   async function updateStatus() {
     if (fetching) return;
     fetching = true;
-    const url = "https://serverstats.cc/api/v1/tools/status?game=rust&host=" +
-      encodeURIComponent(cfg.ip) + "&port=" + encodeURIComponent(cfg.port);
-    const started = performance.now();
+
+    const url = new URL("https://serverstats.cc/api/v1/tools/status");
+    url.search = new URLSearchParams({
+      game: "rust",
+      host: cfg.ip,
+      port: String(cfg.port)
+    }).toString();
+
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 12000);
+    const started = performance.now();
 
     try {
-      const response = await fetch(url, {
+      const response = await fetch(url.toString(), {
         method: "GET",
-        headers: { "accept": "*/*" },
+        headers: { "Accept": "*/*" },
+        mode: "cors",
+        credentials: "omit",
         cache: "no-store",
         signal: controller.signal
       });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const data = await response.json();
-      if (!data.ok) throw new Error(data.message || "API вернул ошибку");
 
-      const online = Boolean(data.online);
-      const current = Number(data.players?.online) || 0;
-      const maximum = Number(data.players?.max) || 0;
-      const serverName = data.name || cfg.serverName || cfg.description || "Rust Server";
+      if (!response.ok) {
+        throw new Error("ServerStats HTTP " + response.status);
+      }
 
-      $("server-name").textContent = serverName;
-      $("players").textContent = online ? String(current) : "0";
-      $("max-players").textContent = maximum ? String(maximum) : "—";
-      $("map-name").textContent = data.map || "—";
-      $("queue").textContent = data.players?.queue ?? "—";
-      $("chart-current").textContent = online ? String(current) : "0";
-      $("progress").style.width = maximum ? Math.min(100, current / maximum * 100) + "%" : "0%";
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error("ServerStats вернул невалидный JSON");
+      }
+
+      // Некоторые версии API оборачивают полезные данные в поле data.
+      const data = payload && payload.data && typeof payload.data === "object"
+        ? payload.data
+        : payload;
+
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Неожиданный формат ответа ServerStats");
+      }
+      if (payload.ok === false || payload.success === false || data.ok === false || data.success === false) {
+        throw new Error(payload.message || data.message || data.error || "ServerStats сообщил об ошибке");
+      }
+
+      const players = data.players && typeof data.players === "object" ? data.players : {};
+      const server = data.server && typeof data.server === "object" ? data.server : {};
+      const firstDefined = (...values) => values.find((value) => value !== undefined && value !== null);
+      const toNumber = (value) => {
+        if (value === undefined || value === null || value === "") return null;
+        const number = Number(value);
+        return Number.isFinite(number) && number >= 0 ? number : null;
+      };
+
+      const onlineValue = firstDefined(data.online, data.is_online, server.online);
+      const statusValue = String(firstDefined(data.status, server.status, "")).toLowerCase();
+      let online;
+      if (typeof onlineValue === "boolean") {
+        online = onlineValue;
+      } else if (["online", "up", "running"].includes(statusValue)) {
+        online = true;
+      } else if (["offline", "down", "stopped"].includes(statusValue)) {
+        online = false;
+      } else {
+        throw new Error("В ответе ServerStats нет понятного статуса сервера");
+      }
+
+      const current = toNumber(firstDefined(
+        players.online, players.current, players.count,
+        data.players_online, data.player_count, data.onlinePlayers
+      ));
+      const maximum = toNumber(firstDefined(
+        players.max, players.maximum, players.limit,
+        data.max_players, data.player_max, data.maxPlayers
+      ));
+      const queue = firstDefined(players.queue, data.queue, server.queue);
+      const map = firstDefined(data.map, server.map, data.level);
+      const serverName = firstDefined(data.name, server.name, cfg.serverName, cfg.description, "Rust Server");
+
+      $("server-name").textContent = String(serverName);
+      $("players").textContent = online ? String(current ?? 0) : "0";
+      $("max-players").textContent = maximum === null ? "—" : String(maximum);
+      $("map-name").textContent = map ? String(map) : "—";
+      $("queue").textContent = queue === undefined || queue === null ? "—" : String(queue);
+      $("chart-current").textContent = online ? String(current ?? 0) : "0";
+      $("progress").style.width = maximum ? Math.min(100, (current ?? 0) / maximum * 100) + "%" : "0%";
       $("api-latency").textContent = "API " + Math.round(performance.now() - started) + " MS";
       $("server-desc").textContent = cfg.description || "Сервер доступен для подключения.";
 
-      if (online) {
-        setStatus("online", "ОНЛАЙН");
-        saveSample(current);
-      } else {
-        setStatus("offline", "ОФЛАЙН");
-        saveSample(0);
-      }
-      lastStatus = { online, current, maximum, map: data.map || "" };
+      setStatus(online ? "online" : "offline", online ? "ОНЛАЙН" : "ОФЛАЙН");
+      if (current !== null || !online) saveSample(online ? (current ?? 0) : 0);
+
+      lastStatus = {
+        online,
+        current: current ?? 0,
+        maximum,
+        map: map ? String(map) : ""
+      };
       renderHistory();
     } catch (error) {
       console.warn("Не удалось получить статус сервера:", error);
-      $("api-latency").textContent = "API НЕДОСТУПЕН";
-      if (lastStatus) setStatus("stale", "НЕТ ОБНОВЛЕНИЯ");
-      else setStatus("offline", error.name === "AbortError" ? "ТАЙМ-АУТ API" : "НЕТ ДАННЫХ");
+      $("api-latency").textContent = error.name === "AbortError" ? "ТАЙМ-АУТ API" : "API НЕДОСТУПЕН";
+      if (lastStatus) {
+        setStatus("stale", "НЕТ ОБНОВЛЕНИЯ");
+      } else {
+        setStatus("offline", error.name === "AbortError" ? "ТАЙМ-АУТ API" : "НЕТ ДАННЫХ");
+      }
     } finally {
       window.clearTimeout(timeout);
       fetching = false;
