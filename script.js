@@ -1,14 +1,14 @@
 /* ============================================
    rust-server-page — script.js
+   Данные: ServerStats API (без ключа, CORS открыт)
    ============================================ */
 
 (async function init() {
     const cfg = SERVER_CONFIG;
-    const RUST_APP_ID = 252490;
     const HISTORY_KEY = 'rust-server-history-' + cfg.ip;
     const THEME_KEY = 'rust-server-theme';
-    const HISTORY_MAX = 144;        // 24ч при 10-минутном шаге
-    const HISTORY_STEP_MS = 600_000; // 10 минут
+    const HISTORY_MAX = 144;          // ~24ч при шаге 10 мин
+    const HISTORY_STEP_MS = 600_000;  // 10 минут
 
     // ---------- Проверка конфига ----------
     if (!cfg.ip || cfg.ip === "YOUR_SERVER_IP") {
@@ -270,57 +270,66 @@
 
     async function fetchServerData() {
         const url =
-            `https://api.steampowered.com/ISteamApps/GetServersAtAddress/v1/` +
-            `?addr=${encodeURIComponent(cfg.ip)}:${cfg.port}&format=json`;
+            `https://serverstats.cc/api/v1/tools/status` +
+            `?game=rust&host=${encodeURIComponent(cfg.ip)}&port=${cfg.port}`;
 
         const t0 = performance.now();
+
         try {
             const res = await fetch(url);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
             const data = await res.json();
-            const servers = (data.response?.servers || [])
-                .filter(s => Number(s.appid) === RUST_APP_ID);
 
-            if (servers.length === 0) throw new Error("not found");
+            if (!data.ok || !data.online) {
+                throw new Error(data.message || "Сервер офлайн");
+            }
 
-            const s = servers[0];
-            const players    = Number(s.players)        || 0;
-            const maxPlayers = Number(s.max_players)    || 0;
-            const queue      = Number(s.queued_players) || 0;
+            const players    = Number(data.players?.online) || 0;
+            const maxPlayers = Number(data.players?.max)    || 0;
 
+            // --- Название ---
             document.getElementById("server-name").textContent =
-                s.name || cfg.description || "Rust Server";
+                data.name || cfg.description || "Rust Server";
+
+            // --- Игроки ---
             document.getElementById("players").textContent     = players;
             document.getElementById("max-players").textContent = maxPlayers;
-            document.getElementById("map").textContent         = s.map || "—";
-            document.getElementById("queue").textContent       = queue;
 
+            // --- Карта ---
+            document.getElementById("map").textContent = data.map || "—";
+
+            // --- Очередь: ServerStats её не отдаёт ---
+            document.getElementById("queue").textContent = "—";
+
+            // --- Прогресс ---
             const pct = maxPlayers > 0
                 ? Math.min((players / maxPlayers) * 100, 100)
                 : 0;
             document.getElementById("progress").style.width = pct + "%";
 
+            // --- Статус ---
             setStatus("online", "Онлайн");
 
-            // Ping
+            // --- Ping (замер до API) ---
             const ping = Math.round(performance.now() - t0);
             const pingChip = document.getElementById('ping-chip');
             pingChip.hidden = false;
             pingChip.textContent = `⚡ ${ping} ms`;
 
-            // История
+            // --- История онлайна ---
             pushHistory(players);
             renderSparkline();
+
         } catch (err) {
-            console.error("Steam API error:", err);
+            console.error("ServerStats API error:", err);
             setStatus("offline", "Офлайн");
-            document.getElementById("players").textContent = "—";
+            document.getElementById("players").textContent     = "—";
             document.getElementById("max-players").textContent = "—";
-            document.getElementById("map").textContent = "—";
-            document.getElementById("queue").textContent = "—";
-            document.getElementById("progress").style.width = "0%";
-            document.getElementById('ping-chip').hidden = true;
+            document.getElementById("map").textContent         = "—";
+            document.getElementById("queue").textContent       = "—";
+            document.getElementById("progress").style.width    = "0%";
+            document.getElementById('ping-chip').hidden        = true;
         }
     }
 
@@ -334,7 +343,6 @@
         } else {
             hist.push({ t: now, p: players });
         }
-        // обрезаем по времени
         const cutoff = now - 24 * 3600 * 1000;
         hist = hist.filter(h => h.t >= cutoff);
         if (hist.length > HISTORY_MAX) hist = hist.slice(-HISTORY_MAX);
@@ -408,14 +416,12 @@
         document.getElementById("wipe-timer").textContent =
             `${days}д ${hours}ч ${mins}м`;
 
-        // День цикла
         if (cfg.lastWipeDate && cfg.wipeCycleDays) {
             const lastWipe = new Date(cfg.lastWipeDate);
             const cycleDay = Math.floor((now - lastWipe) / 86_400_000) + 1;
             if (cycleDay >= 1) {
-                const total = cfg.wipeCycleDays;
                 document.getElementById("wipe-since").textContent =
-                    `📅 День ${cycleDay} из ${total}`;
+                    `📅 День ${cycleDay} из ${cfg.wipeCycleDays}`;
             }
         }
     }
