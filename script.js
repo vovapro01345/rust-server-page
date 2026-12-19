@@ -104,8 +104,45 @@
 
     const image = safeUrl(cfg.mapImageUrl);
     if (image) {
-      frame.innerHTML = '<img class="map-image" src="' + escapeHTML(image) + '" alt="Карта Rust" loading="lazy">';
+      frame.innerHTML = '<div class="map-canvas"><img class="map-image" src="' + escapeHTML(image) + '" alt="Карта Rust" loading="lazy"><div class="map-overlay" id="map-overlay"></div></div>';
+      const overlay = $("map-overlay");
+      const zones = Array.isArray(cfg.mapZones) ? cfg.mapZones : [];
+      const markers = Array.isArray(cfg.mapMarkers) ? cfg.mapMarkers : [];
+      const toX = (value) => Math.max(0, Math.min(100, (Number(value) / size + 0.5) * 100));
+      const toY = (value) => Math.max(0, Math.min(100, (0.5 - Number(value) / size) * 100));
+
+      zones.forEach((zone) => {
+        if (!size || !Number.isFinite(Number(zone.x)) || !Number.isFinite(Number(zone.z))) return;
+        const diameter = Math.max(1, Math.min(100, (Number(zone.radius || 100) * 2 / size) * 100));
+        const el = document.createElement("span");
+        el.className = "map-zone" + (zone.type ? " " + String(zone.type).replace(/[^a-z0-9_-]/gi, "") : "");
+        el.style.left = toX(zone.x) + "%";
+        el.style.top = toY(zone.z) + "%";
+        el.style.width = diameter + "%";
+        el.style.aspectRatio = "1";
+        el.title = zone.name || "Зона";
+        overlay.appendChild(el);
+      });
+
+      markers.forEach((marker) => {
+        if (!size || !Number.isFinite(Number(marker.x)) || !Number.isFinite(Number(marker.z))) return;
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "map-marker";
+        el.style.left = toX(marker.x) + "%";
+        el.style.top = toY(marker.z) + "%";
+        el.title = marker.name || "Метка";
+        el.setAttribute("aria-label", marker.name || "Метка на карте");
+        el.addEventListener("click", () => {
+          $("map-selection").textContent = (marker.name || "Метка") + " · X: " + marker.x + " · Z: " + marker.z + (marker.description ? " · " + marker.description : "");
+        });
+        overlay.appendChild(el);
+      });
+      $("map-selection").textContent = markers.length + " меток · " + zones.length + " зон. Нажми на метку для координат.";
+    } else {
+      $("map-selection").textContent = "Для интерактивных меток добавь карту в mapImageUrl, затем заполни mapMarkers и mapZones.";
     }
+
     if (seed > 0 && size > 0) {
       const mapUrl = "https://rustmaps.com/map/" + encodeURIComponent(size + "_" + seed);
       $("map-open").href = mapUrl;
