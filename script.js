@@ -325,7 +325,7 @@
     $("admin-download-json").addEventListener("click", () => {
       try {
         const parsed = validateConfig(editor.value);
-        downloadText(JSON.stringify(parsed, null, 2) + "\\n", "config.json", "application/json;charset=utf-8");
+        downloadText(JSON.stringify(parsed, null, 2) + "\n", "config.json", "application/json;charset=utf-8");
         message.textContent = "Файл config.json подготовлен.";
       } catch (error) {
         message.textContent = "Ошибка конфигурации: " + error.message;
