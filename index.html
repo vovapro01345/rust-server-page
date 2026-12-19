@@ -43,6 +43,8 @@
     <section class="overview-grid">
       <article class="panel stat-panel">
         <div class="panel-heading"><span>СОСТОЯНИЕ СЕРВЕРА</span><span class="panel-code">01 / STATUS</span></div>
+        <label class="server-picker-label" for="server-select">ВЫБРАТЬ СЕРВЕР</label>
+        <select id="server-select" class="server-select" hidden></select>
         <div class="status-line"><span class="status-dot" id="status-dot"></span><strong id="status-text">Проверка…</strong><span class="api-latency" id="api-latency">API —</span></div>
         <div class="player-count"><strong id="players">—</strong><span>/</span><span id="max-players">—</span><small>ИГРОКОВ ОНЛАЙН</small></div>
         <div class="progress-track"><div id="progress" class="progress-fill"></div></div>
@@ -90,6 +92,7 @@
     <section class="section-block split-panels">
       <article>
         <div class="section-heading"><div><span class="section-index">05</span><h2>ИСТОРИЯ ВАЙПОВ</h2></div></div>
+        <div class="panel wipe-countdown" id="wipe-countdown"><span>ДО СЛЕДУЮЩЕГО ВАЙПА</span><strong id="wipe-timer">НЕ УКАЗАН</strong><small id="wipe-date"></small></div>
         <div class="panel data-panel" id="wipe-history">
           <p class="muted">История появится после добавления дат вайпов в config.js.</p>
         </div>
@@ -101,6 +104,27 @@
       </article>
     </section>
 
+    <section class="section-block split-panels">
+      <article id="leaderboard-section">
+        <div class="section-heading"><div><span class="section-index">09</span><h2>ТАБЛИЦА ЛИДЕРОВ</h2></div><span class="section-kicker">TOP PLAYERS</span></div>
+        <div class="panel data-panel" id="leaderboard-list"><p class="muted">Таблица лидеров пока не заполнена.</p></div>
+      </article>
+      <article id="news-section">
+        <div class="section-heading"><div><span class="section-index">10</span><h2>НОВОСТИ СЕРВЕРА</h2></div><span class="section-kicker">LATEST NEWS</span></div>
+        <div class="panel data-panel" id="news-list"><p class="muted">Новостей пока нет.</p></div>
+      </article>
+    </section>
+
+    <section class="section-block" id="uptime-section">
+      <div class="section-heading"><div><span class="section-index">11</span><h2>ДОСТУПНОСТЬ СЕРВЕРА</h2></div><span class="section-kicker">LOCAL MONITORING / 24H</span></div>
+      <div class="panel uptime-grid">
+        <div><small>НАБЛЮДАЕМЫЙ UPTIME</small><strong id="uptime-percent">—</strong></div>
+        <div><small>СРЕДНИЙ ОТКЛИК API</small><strong id="uptime-latency">—</strong></div>
+        <div><small>ПРОВЕРОК ЗА 24 ЧАСА</small><strong id="uptime-checks">0</strong></div>
+      </div>
+      <p class="micro-note">Расчёт ведётся локально в браузере посетителя и только пока страница открыта. Это не глобальная статистика сервера.</p>
+    </section>
+
     <section class="section-block" id="rules-section" hidden>
       <div class="section-heading"><div><span class="section-index">07</span><h2>ПРАВИЛА СЕРВЕРА</h2></div></div>
       <div class="rules-list" id="rules-list"></div>
@@ -109,6 +133,21 @@
     <section class="section-block" id="team-section" hidden>
       <div class="section-heading"><div><span class="section-index">08</span><h2>КОМАНДА</h2></div></div>
       <div class="team-grid" id="team-grid"></div>
+    </section>
+
+    <section class="section-block admin-section">
+      <div class="section-heading"><div><span class="section-index">12</span><h2>УПРАВЛЕНИЕ ШАБЛОНОМ</h2></div><button class="button button-secondary" id="admin-toggle" type="button" aria-expanded="false">ОТКРЫТЬ РЕДАКТОР</button></div>
+      <div class="panel admin-panel" id="admin-panel" hidden>
+        <p class="muted">Локальный редактор конфигурации. Изменения сохраняются только в этом браузере. Чтобы опубликовать их для всех посетителей, скачай config.js и замени файл в своём репозитории.</p>
+        <label for="config-editor">КОНФИГУРАЦИЯ JSON</label>
+        <textarea id="config-editor" rows="18" spellcheck="false"></textarea>
+        <div class="admin-actions">
+          <button class="button button-primary" id="admin-apply" type="button">ПРИМЕНИТЬ ЛОКАЛЬНО</button>
+          <button class="button button-secondary" id="admin-download" type="button">СКАЧАТЬ CONFIG.JS</button>
+          <button class="button button-secondary" id="admin-reset" type="button">СБРОСИТЬ ЛОКАЛЬНЫЕ ИЗМЕНЕНИЯ</button>
+        </div>
+        <p class="micro-note" id="admin-message" aria-live="polite"></p>
+      </div>
     </section>
 
     <section class="link-grid" id="links-section">
