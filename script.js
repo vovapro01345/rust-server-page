@@ -144,7 +144,9 @@
       port: active.port,
       serverName: active.name || active.serverName || cfg.serverName,
       description: active.description || cfg.description,
-      nextWipeAt: active.wipeAt || cfg.nextWipeAt
+      nextWipeAt: active.wipeAt || cfg.nextWipeAt,
+      statusProvider: active.statusProvider || (active.rustServersId ? "rust-servers" : (baseConfig.statusProvider || (baseConfig.rustServersId ? "rust-servers" : "serverstats"))),
+      rustServersId: active.rustServersId || baseConfig.rustServersId || ""
     });
     if (servers.length < 2) return;
     select.hidden = false;
@@ -161,7 +163,9 @@
         ip: next.ip, port: next.port,
         serverName: next.name || next.serverName || "Rust Server",
         description: next.description || "",
-        nextWipeAt: next.wipeAt || baseConfig.nextWipeAt || ""
+        nextWipeAt: next.wipeAt || baseConfig.nextWipeAt || "",
+        statusProvider: next.statusProvider || (next.rustServersId ? "rust-servers" : (baseConfig.statusProvider || (baseConfig.rustServersId ? "rust-servers" : "serverstats"))),
+        rustServersId: next.rustServersId || baseConfig.rustServersId || ""
       });
       if (activeRequestController) activeRequestController.abort();
       requestSequence++;
@@ -668,20 +672,34 @@
     const controller = new AbortController();
     activeRequestController = controller;
 
-    const url = new URL("https://serverstats.cc/api/v1/tools/status");
-    url.search = new URLSearchParams({
-      game: "rust",
-      host: cfg.ip,
-      port: String(cfg.port)
-    }).toString();
-
+    const statusProvider = String(cfg.statusProvider || (cfg.rustServersId ? "rust-servers" : "serverstats")).trim().toLowerCase();
+    let providerName = statusProvider === "rust-servers" ? "Rust-Servers" : "ServerStats";
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     const started = performance.now();
 
     try {
-      const response = await fetch(url.toString(), {
+      let requestUrl;
+      if (statusProvider === "rust-servers") {
+        const serverId = String(cfg.rustServersId || "").trim();
+        if (!/^\\d+$/.test(serverId)) {
+          throw new Error("Для Rust-Servers укажи числовой rustServersId в config.js.");
+        }
+        requestUrl = "https://rust-servers.ru/web/json-" + serverId + ".json";
+      } else if (statusProvider === "serverstats") {
+        const url = new URL("https://serverstats.cc/api/v1/tools/status");
+        url.search = new URLSearchParams({
+          game: "rust",
+          host: cfg.ip,
+          port: String(cfg.port)
+        }).toString();
+        requestUrl = url.toString();
+      } else {
+        throw new Error("Неизвестный statusProvider: " + statusProvider);
+      }
+
+      const response = await fetch(requestUrl, {
         method: "GET",
-        headers: { "Accept": "*/*" },
+        headers: { "Accept": "application/json, */*" },
         mode: "cors",
         credentials: "omit",
         cache: "no-store",
@@ -697,7 +715,7 @@
           error.status = response.status;
           throw error;
         }
-        throw new Error("ServerStats вернул невалидный JSON");
+        throw new Error(providerName + " вернул невалидный JSON");
       }
 
       if (!response.ok) {
@@ -706,9 +724,9 @@
           : (payload?.error && typeof payload.error === "object" ? payload.error.code : "");
         const providerMessage = payload?.message ||
           (payload?.error && typeof payload.error === "object" ? payload.error.message : "");
-        const message = response.status === 403 && code === "cross_origin"
-          ? "ServerStats отклонил запрос с этого домена (cross_origin, HTTP 403). Нужен собственный HTTP-прокси."
-          : (providerMessage || ("ServerStats HTTP " + response.status));
+        const message = statusProvider === "serverstats" && response.status === 403 && code === "cross_origin"
+          ? "ServerStats отклонил запрос с этого домена (cross_origin, HTTP 403)."
+          : (providerMessage || (providerName + " HTTP " + response.status));
         const error = new Error(message);
         error.status = response.status;
         error.code = code || "";
@@ -721,10 +739,10 @@
         : payload;
 
       if (!data || typeof data !== "object" || Array.isArray(data)) {
-        throw new Error("Неожиданный формат ответа ServerStats");
+        throw new Error("Неожиданный формат ответа " + providerName);
       }
       if (payload.ok === false || payload.success === false || data.ok === false || data.success === false) {
-        throw new Error(payload.message || data.message || data.error || "ServerStats сообщил об ошибке");
+        throw new Error(payload.message || data.message || data.error || (providerName + " сообщил об ошибке"));
       }
 
       if (requestId !== requestSequence || requestedServer !== statusCacheKey()) return;
@@ -737,31 +755,33 @@
         const number = Number(value);
         return Number.isFinite(number) && number >= 0 ? number : null;
       };
+      const parseOnline = (value) => {
+        if (typeof value === "boolean") return value;
+        if (value === 1 || value === 0) return value === 1;
+        const normalized = String(value ?? "").trim().toLowerCase();
+        if (["online", "up", "running", "true", "1", "active"].includes(normalized)) return true;
+        if (["offline", "down", "stopped", "false", "0", "inactive"].includes(normalized)) return false;
+        return null;
+      };
 
-      const onlineValue = firstDefined(data.online, data.is_online, server.online);
-      const statusValue = String(firstDefined(data.status, server.status, "")).toLowerCase();
-      let online;
-      if (typeof onlineValue === "boolean") {
-        online = onlineValue;
-      } else if (["online", "up", "running"].includes(statusValue)) {
-        online = true;
-      } else if (["offline", "down", "stopped"].includes(statusValue)) {
-        online = false;
-      } else {
-        throw new Error("В ответе ServerStats нет понятного статуса сервера");
+      const onlineValue = firstDefined(data.online, data.is_online, server.online, data.status, server.status);
+      const online = parseOnline(onlineValue);
+      if (online === null) {
+        throw new Error("В ответе " + providerName + " нет понятного статуса сервера");
       }
 
       const current = toNumber(firstDefined(
         players.online, players.current, players.count,
+        typeof data.players === "object" ? undefined : data.players,
         data.players_online, data.player_count, data.onlinePlayers
       ));
       const maximum = toNumber(firstDefined(
         players.max, players.maximum, players.limit,
-        data.max_players, data.player_max, data.maxPlayers
+        data.maxplayers, data.max_players, data.player_max, data.maxPlayers
       ));
       const queue = firstDefined(players.queue, data.queue, server.queue);
-      const map = firstDefined(data.map, server.map, data.level);
-      const serverName = firstDefined(data.name, server.name, cfg.serverName, cfg.description, "Rust Server");
+      const map = firstDefined(data.map, data.mapname, server.map, data.level);
+      const serverName = firstDefined(data.name, data.hostname, server.name, cfg.serverName, cfg.description, "Rust Server");
 
       $("server-name").textContent = String(serverName);
       $("players").textContent = online ? String(current ?? 0) : "0";

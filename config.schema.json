@@ -271,6 +271,19 @@
           "links"
         ]
       }
+    },
+    "statusProvider": {
+      "type": "string",
+      "enum": [
+        "rust-servers",
+        "serverstats"
+      ],
+      "description": "Провайдер статуса сервера."
+    },
+    "rustServersId": {
+      "type": "string",
+      "pattern": "^\\\\d+$",
+      "description": "Числовой ID сервера в каталоге Rust-Servers."
     }
   },
   "$defs": {
@@ -297,6 +310,17 @@
         },
         "wipeAt": {
           "type": "string"
+        },
+        "statusProvider": {
+          "type": "string",
+          "enum": [
+            "rust-servers",
+            "serverstats"
+          ]
+        },
+        "rustServersId": {
+          "type": "string",
+          "pattern": "^\\\\d+$"
         }
       },
       "required": [
