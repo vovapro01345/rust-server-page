@@ -9,7 +9,7 @@
 После деплоя на GitHub Pages сайт будет доступен по адресу:
 
 ```
-https://<ваш-логин>.github.io/rust-server-page/
+https://vovapro01345.github.io/rust-server-page/
 ```
 
 ## ⚡ Быстрый старт
