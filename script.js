@@ -3,8 +3,12 @@
 
   const cfg = window.SERVER_CONFIG || {};
   const $ = (id) => document.getElementById(id);
-  const historyKey = "rust-page-history:" + (cfg.ip || "server");
+  const baseConfig = JSON.parse(JSON.stringify(cfg));
   const historyWindow = 24 * 60 * 60 * 1000;
+  const uptimeWindow = 24 * 60 * 60 * 1000;
+  const activeServerIdKey = "rust-page-active-server";
+  const configOverrideKey = "rust-page-config-override";
+  let activeServerId = "";
   const sampleInterval = 10 * 60 * 1000;
   let fetching = false;
   let lastStatus = null;
@@ -28,6 +32,8 @@
       return;
     }
 
+    applyLocalConfigOverride();
+    setupServerSelector();
     $("server-address").textContent = cfg.ip + ":" + cfg.port;
     $("connect-btn").href = "steam://connect/" + cfg.ip + ":" + cfg.port;
     $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
@@ -39,6 +45,11 @@
     setupGallery();
     setupMap();
     setupWipeHistory();
+    setupWipeCountdown();
+    setupLeaderboard();
+    setupNews();
+    setupUptime();
+    setupAdminPanel();
     setupEvents();
     setupRules();
     setupTeam();
@@ -52,6 +63,213 @@
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
+  }
+
+  function applyLocalConfigOverride() {
+    try {
+      const raw = localStorage.getItem(configOverrideKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        Object.keys(cfg).forEach((key) => delete cfg[key]);
+        Object.assign(cfg, parsed);
+      }
+    } catch (error) {
+      console.warn("Локальная конфигурация повреждена:", error);
+    }
+  }
+
+  function getServers() {
+    if (Array.isArray(cfg.servers) && cfg.servers.length) return cfg.servers;
+    return [{ id: "default", name: cfg.serverName || "Rust Server", ip: cfg.ip, port: cfg.port, description: cfg.description }];
+  }
+
+  function setupServerSelector() {
+    const select = $("server-select");
+    const servers = getServers().filter((server) => server && server.ip && server.port);
+    if (!servers.length) return;
+    try { activeServerId = localStorage.getItem(activeServerIdKey) || ""; } catch {}
+    let active = servers.find((server) => server.id === activeServerId) || servers[0];
+    activeServerId = String(active.id || "default");
+    Object.assign(cfg, {
+      ip: active.ip,
+      port: active.port,
+      serverName: active.name || active.serverName || cfg.serverName,
+      description: active.description || cfg.description,
+      nextWipeAt: active.wipeAt || cfg.nextWipeAt
+    });
+    if (servers.length < 2) return;
+    select.hidden = false;
+    select.innerHTML = servers.map((server) =>
+      '<option value="' + escapeHTML(server.id) + '">' + escapeHTML(server.name || server.ip) + '</option>'
+    ).join("");
+    select.value = activeServerId;
+    select.addEventListener("change", () => {
+      const next = servers.find((server) => String(server.id) === select.value);
+      if (!next) return;
+      activeServerId = String(next.id);
+      try { localStorage.setItem(activeServerIdKey, activeServerId); } catch {}
+      Object.assign(cfg, {
+        ip: next.ip, port: next.port,
+        serverName: next.name || next.serverName || "Rust Server",
+        description: next.description || "",
+        nextWipeAt: next.wipeAt || baseConfig.nextWipeAt || ""
+      });
+      lastStatus = null;
+      $("server-name").textContent = cfg.serverName;
+      $("server-desc").textContent = cfg.description;
+      $("server-address").textContent = cfg.ip + ":" + cfg.port;
+      $("connect-btn").href = "steam://connect/" + cfg.ip + ":" + cfg.port;
+      $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
+      setupWipeCountdown();
+      updateStatus();
+      renderHistory();
+      renderUptime();
+    });
+  }
+
+  function setupWipeCountdown() {
+    const targetValue = cfg.nextWipeAt || "";
+    const target = targetValue ? new Date(targetValue).getTime() : NaN;
+    const timer = $("wipe-timer");
+    const date = $("wipe-date");
+    if (!Number.isFinite(target)) {
+      timer.textContent = "НЕ УКАЗАН";
+      date.textContent = "Добавь nextWipeAt в config.js";
+      return;
+    }
+    date.textContent = new Intl.DateTimeFormat("ru-RU", {
+      dateStyle: "long", timeStyle: "short"
+    }).format(new Date(target));
+    const tick = () => {
+      const left = target - Date.now();
+      if (left <= 0) {
+        timer.textContent = "ВАЙП НАСТУПИЛ";
+        return;
+      }
+      const days = Math.floor(left / 86400000);
+      const hours = Math.floor(left / 3600000) % 24;
+      const minutes = Math.floor(left / 60000) % 60;
+      const seconds = Math.floor(left / 1000) % 60;
+      timer.textContent = days + "д " + hours + "ч " + minutes + "м " + seconds + "с";
+    };
+    tick();
+    window.setInterval(tick, 1000);
+  }
+
+  function setupLeaderboard() {
+    const host = $("leaderboard-list");
+    const rows = Array.isArray(cfg.leaderboard) ? cfg.leaderboard.slice(0, 100) : [];
+    rows.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+    if (!rows.length) {
+      host.innerHTML = '<p class="muted">Добавь игроков в массив leaderboard в config.js.</p>';
+      return;
+    }
+    host.innerHTML = rows.map((player, index) =>
+      '<div class="data-row leaderboard-row"><span class="leader-rank">#' + (index + 1) + '</span><div><strong>' +
+      escapeHTML(player.name || "Игрок") + '</strong><small>' + escapeHTML(player.metric || "Очки") +
+      '</small></div><b>' + escapeHTML(player.score ?? 0) + '</b></div>'
+    ).join("");
+  }
+
+  function setupNews() {
+    const host = $("news-list");
+    const items = Array.isArray(cfg.news) ? cfg.news.slice(0, 30) : [];
+    if (!items.length) {
+      host.innerHTML = '<p class="muted">Добавь публикации в массив news в config.js.</p>';
+      return;
+    }
+    host.innerHTML = items.map((item) => {
+      const url = safeUrl(item.url);
+      const title = escapeHTML(item.title || "Новость");
+      const heading = url ? '<a href="' + escapeHTML(url) + '" target="_blank" rel="noopener">' + title + '</a>' : title;
+      return '<div class="news-row"><div><strong>' + heading + '</strong><small>' +
+        escapeHTML(item.date || "") + '</small><p>' + escapeHTML(item.text || "") + '</p></div></div>';
+    }).join("");
+  }
+
+  function uptimeKey() {
+    return "rust-page-uptime:" + String(cfg.ip || "server") + ":" + String(cfg.port || "");
+  }
+
+  function loadUptime() {
+    try {
+      const entries = JSON.parse(localStorage.getItem(uptimeKey()) || "[]");
+      if (!Array.isArray(entries)) return [];
+      const cutoff = Date.now() - uptimeWindow;
+      return entries.filter((entry) => Number.isFinite(entry.t) && entry.t >= cutoff && typeof entry.ok === "boolean");
+    } catch { return []; }
+  }
+
+  function saveUptime(ok, latency) {
+    const entries = loadUptime();
+    entries.push({ t: Date.now(), ok, latency: Number.isFinite(latency) ? latency : null });
+    const cutoff = Date.now() - uptimeWindow;
+    const recent = entries.filter((entry) => entry.t >= cutoff).slice(-500);
+    try { localStorage.setItem(uptimeKey(), JSON.stringify(recent)); } catch {}
+    renderUptime();
+  }
+
+  function setupUptime() { renderUptime(); }
+
+  function renderUptime() {
+    const entries = loadUptime();
+    const successes = entries.filter((entry) => entry.ok);
+    const percent = entries.length ? successes.length / entries.length * 100 : null;
+    const latencies = successes.map((entry) => entry.latency).filter(Number.isFinite);
+    const average = latencies.length ? Math.round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length) : null;
+    $("uptime-percent").textContent = percent === null ? "—" : percent.toFixed(1) + "%";
+    $("uptime-latency").textContent = average === null ? "—" : average + " ms";
+    $("uptime-checks").textContent = String(entries.length);
+  }
+
+  function setupAdminPanel() {
+    const panel = $("admin-panel");
+    const editor = $("config-editor");
+    const message = $("admin-message");
+    const getExportConfig = () => {
+      const exported = JSON.parse(editor.value);
+      return "window.SERVER_CONFIG = " + JSON.stringify(exported, null, 2) + ";\\n";
+    };
+    $("admin-toggle").addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      $("admin-toggle").setAttribute("aria-expanded", String(!panel.hidden));
+      $("admin-toggle").textContent = panel.hidden ? "ОТКРЫТЬ РЕДАКТОР" : "ЗАКРЫТЬ РЕДАКТОР";
+      if (!panel.hidden) {
+        editor.value = JSON.stringify(cfg, null, 2);
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+    $("admin-apply").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(editor.value);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Корнем должен быть JSON-объект.");
+        if (!parsed.ip || !parsed.port) throw new Error("Нужны поля ip и port.");
+        localStorage.setItem(configOverrideKey, JSON.stringify(parsed));
+        message.textContent = "Локальная конфигурация сохранена. Перезагружаем страницу…";
+        window.location.reload();
+      } catch (error) {
+        message.textContent = "Ошибка: " + error.message;
+      }
+    });
+    $("admin-download").addEventListener("click", () => {
+      try {
+        const blob = new Blob([getExportConfig()], { type: "text/javascript;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "config.js";
+        link.click();
+        URL.revokeObjectURL(link.href);
+        message.textContent = "Файл config.js подготовлен.";
+      } catch (error) {
+        message.textContent = "Ошибка JSON: " + error.message;
+      }
+    });
+    $("admin-reset").addEventListener("click", () => {
+      try { localStorage.removeItem(configOverrideKey); } catch {}
+      message.textContent = "Локальные изменения удалены. Перезагружаем страницу…";
+      window.location.reload();
+    });
   }
 
   function setupTheme() {
@@ -334,6 +552,7 @@
       $("server-desc").textContent = cfg.description || "Сервер доступен для подключения.";
 
       setStatus(online ? "online" : "offline", online ? "ОНЛАЙН" : "ОФЛАЙН");
+      saveUptime(true, performance.now() - started);
       if (current !== null || !online) saveSample(online ? (current ?? 0) : 0);
 
       lastStatus = {
@@ -344,6 +563,7 @@
       };
       renderHistory();
     } catch (error) {
+      saveUptime(false, null);
       console.warn("Не удалось получить статус сервера:", error);
       $("api-latency").textContent = error.name === "AbortError" ? "ТАЙМ-АУТ API" : "API НЕДОСТУПЕН";
       if (lastStatus) {
