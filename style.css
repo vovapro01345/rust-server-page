@@ -163,3 +163,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .admin-actions .button{gap:8px}
 @media(max-width:520px){.uptime-grid{grid-template-columns:1fr 1fr}.uptime-grid>div:last-child{grid-column:1/-1}.admin-actions .button{width:100%}}
+
+
+/* Reliability and interactive map controls */
+#live-dot.unknown,.status-dot.unknown{background:#d39b45;box-shadow:0 0 10px #d39b4555}
+.last-checked{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.4}
+.map-frame{position:relative;touch-action:none}
+.map-canvas{transform-origin:center center;will-change:transform;transition:transform .12s ease}
+.map-controls{position:absolute;z-index:5;right:10px;top:10px;display:flex;gap:5px}
+.map-controls button{width:34px;height:34px;border:1px solid rgba(255,255,255,.25);background:rgba(15,14,13,.88);color:#f4e9dc;font:700 19px/1 Arial,sans-serif;cursor:pointer;border-radius:3px}
+.map-controls button:hover,.map-controls button:focus-visible{background:var(--accent);outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
