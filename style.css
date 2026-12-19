@@ -163,3 +163,30 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .admin-actions .button{gap:8px}
 @media(max-width:520px){.uptime-grid{grid-template-columns:1fr 1fr}.uptime-grid>div:last-child{grid-column:1/-1}.admin-actions .button{width:100%}}
+
+
+/* Reliability and interactive map controls */
+#live-dot.unknown,.status-dot.unknown{background:#d39b45;box-shadow:0 0 10px #d39b4555}
+.last-checked{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.4}
+.map-frame{position:relative;touch-action:none}
+.map-canvas{transform-origin:center center;will-change:transform;transition:transform .12s ease}
+.map-controls{position:absolute;z-index:5;right:10px;top:10px;display:flex;gap:5px}
+.map-controls button{width:34px;height:34px;border:1px solid rgba(255,255,255,.25);background:rgba(15,14,13,.88);color:#f4e9dc;font:700 19px/1 Arial,sans-serif;cursor:pointer;border-radius:3px}
+.map-controls button:hover,.map-controls button:focus-visible{background:var(--accent);outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
+
+.map-controls select{max-width:118px;height:34px;padding:0 7px;border:1px solid rgba(255,255,255,.25);border-radius:3px;background:rgba(15,14,13,.92);color:#f4e9dc;font:700 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.08em}
+.map-controls select:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+@media(max-width:520px){.map-controls{right:6px;top:6px;gap:3px}.map-controls button{width:30px;height:30px}.map-controls select{max-width:92px;height:30px}}
+
+#admin-import{display:none}
+
+
+/* Configurable page accents and section layout */
+.panel-heading-actions{display:flex;align-items:center;gap:12px}
+.refresh-button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);padding:6px 9px;font:700 9px RustCondensed,"Arial Narrow",sans-serif;letter-spacing:.1em;cursor:pointer}
+.refresh-button:hover:not(:disabled){color:var(--text);border-color:var(--accent)}
+.refresh-button:disabled{opacity:.55;cursor:wait}
+#brand-logo{object-fit:contain}
+.split-panels:has(>article[hidden]){grid-template-columns:1fr}
+.split-panels:has(>article[hidden])>article:not([hidden]){grid-column:1/-1}
+@media(max-width:520px){.panel-heading-actions{gap:7px}.refresh-button{padding:5px 7px;font-size:8px}.panel-heading{align-items:flex-start}}

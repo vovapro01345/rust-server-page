@@ -1,0 +1,49 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+
+const configContext = { window: {} };
+vm.runInNewContext(read("config.js"), configContext, { filename: "config.js" });
+const config = configContext.window.SERVER_CONFIG;
+assert.ok(config && typeof config === "object", "SERVER_CONFIG must be defined");
+
+const servers = Array.isArray(config.servers) && config.servers.length
+  ? config.servers
+  : [config];
+assert.ok(servers.length > 0, "At least one server must be configured");
+for (const server of servers) {
+  assert.equal(typeof server.ip, "string", "Every server needs a hostname or IP");
+  assert.ok(server.ip.trim(), "Server address must not be empty");
+  assert.ok(Number.isInteger(Number(server.port)), "Server port must be an integer");
+  assert.ok(Number(server.port) >= 1 && Number(server.port) <= 65535, "Server port must be valid");
+}
+
+const html = read("index.html");
+const js = read("script.js");
+const requiredIds = [...new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map((match) => match[1]))];
+const dynamicallyCreatedIds = new Set(["map-overlay"]);
+const missingIds = requiredIds.filter((id) =>
+  !dynamicallyCreatedIds.has(id) && !html.includes(`id="${id}"`)
+);
+assert.deepEqual(missingIds, [], "Every script DOM id must exist in index.html");
+
+const schema = JSON.parse(read("config.schema.json"));
+assert.equal(schema.type, "object", "Configuration schema must describe an object");
+assert.ok(schema.properties.servers, "Schema must describe multiple servers");
+assert.ok(schema.properties.branding, "Schema must describe branding");
+assert.ok(schema.properties.sections, "Schema must describe section visibility");
+
+const serviceWorker = read("sw.js");
+const cachedFiles = [...serviceWorker.matchAll(/["']\.\/([^"']+)["']/g)]
+  .map((match) => match[1])
+  .filter((file) => file !== "");
+for (const file of cachedFiles) {
+  assert.ok(fs.existsSync(path.join(root, file)), `Service worker asset is missing: ${file}`);
+}
+
+console.log("Rust Server Page smoke tests passed.");
+console.log(`Validated ${servers.length} server(s), ${requiredIds.length} DOM ids and ${cachedFiles.length} offline assets.`);

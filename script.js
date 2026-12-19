@@ -11,7 +11,8 @@
   let activeServerId = "";
   let wipeCountdownInterval = null;
   const sampleInterval = 10 * 60 * 1000;
-  let fetching = false;
+  let activeRequestController = null;
+  let requestSequence = 0;
   let lastStatus = null;
 
   const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -25,21 +26,63 @@
     } catch { return ""; }
   }
 
-  function init() {
-    if (!cfg.ip || !cfg.port) {
-      setStatus("offline", "НЕ НАСТРОЕНО");
-      $("server-name").textContent = "Настрой config.js";
-      $("server-desc").textContent = "Укажи адрес и порт сервера.";
-      return;
+  function setupBranding() {
+    const branding = cfg.branding && typeof cfg.branding === "object" ? cfg.branding : {};
+    const validColor = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+    if (validColor(branding.accent)) document.documentElement.style.setProperty("--accent", branding.accent);
+    if (validColor(branding.accentLight)) document.documentElement.style.setProperty("--accent2", branding.accentLight);
+    if (typeof branding.pageTitle === "string" && branding.pageTitle.trim()) {
+      document.title = branding.pageTitle.trim();
     }
+    const logo = safeUrl(branding.logoUrl);
+    if (logo) $("brand-logo").src = logo;
+  }
 
+  function setupSections() {
+    const visibility = cfg.sections && typeof cfg.sections === "object" ? cfg.sections : {};
+    const sectionIds = {
+      status: "status-section", map: "map-section", gallery: "gallery-section",
+      wipe: "wipe-section", events: "events-section", leaderboard: "leaderboard-section",
+      news: "news-section", uptime: "uptime-section", rules: "rules-section",
+      team: "team-section", editor: "admin-section", links: "links-section"
+    };
+
+    Object.entries(sectionIds).forEach(([key, id]) => {
+      const element = $(id);
+      if (element && visibility[key] === false) element.hidden = true;
+    });
+
+    const wipeGroup = $("wipe-events-block");
+    if ($("wipe-section").hidden && $("events-section").hidden) wipeGroup.hidden = true;
+    const communityGroup = $("community-block");
+    if ($("leaderboard-section").hidden && $("news-section").hidden) communityGroup.hidden = true;
+
+    const main = document.querySelector("main");
+    const sections = Array.from(main.children).filter((element) => element.dataset.sectionKey);
+    const byKey = new Map(sections.map((element) => [element.dataset.sectionKey, element]));
+    const requestedOrder = Array.isArray(cfg.sectionOrder) ? cfg.sectionOrder : [];
+    const ordered = [];
+    requestedOrder.forEach((key) => {
+      const element = byKey.get(String(key));
+      if (element && !ordered.includes(element)) ordered.push(element);
+    });
+    sections.forEach((element) => {
+      if (!ordered.includes(element)) ordered.push(element);
+    });
+    ordered.forEach((element) => main.appendChild(element));
+  }
+
+  function init() {
+    // Локальный override должен применяться до проверки адреса сервера:
+    // это позволяет восстановить страницу даже при пустом базовом config.js.
     applyLocalConfigOverride();
     setupServerSelector();
-    $("server-address").textContent = cfg.ip + ":" + cfg.port;
-    $("connect-btn").href = "steam://connect/" + cfg.ip + ":" + cfg.port;
+    $("server-address").textContent = cfg.ip && cfg.port ? cfg.ip + ":" + cfg.port : "НЕ НАСТРОЕНО";
+    $("connect-btn").href = cfg.ip && cfg.port ? "steam://connect/" + cfg.ip + ":" + cfg.port : "#";
     $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
     $("server-name").textContent = cfg.serverName || cfg.description || "Rust Server";
     $("server-desc").textContent = cfg.description || "Страница игрового сервера.";
+    setupBranding();
     setupTheme();
     setupCopy();
     setupLinks();
@@ -55,7 +98,11 @@
     setupRules();
     setupTeam();
     setupLightbox();
+    setupSections();
+    setupManualRefresh();
     renderHistory();
+    lastStatus = loadCachedStatus();
+    restoreCachedStatus();
     updateStatus();
     window.setInterval(() => {
       if (document.visibilityState === "visible") updateStatus();
@@ -116,17 +163,53 @@
         description: next.description || "",
         nextWipeAt: next.wipeAt || baseConfig.nextWipeAt || ""
       });
-      lastStatus = null;
+      if (activeRequestController) activeRequestController.abort();
+      requestSequence++;
+      lastStatus = loadCachedStatus();
       $("server-name").textContent = cfg.serverName;
       $("server-desc").textContent = cfg.description;
       $("server-address").textContent = cfg.ip + ":" + cfg.port;
       $("connect-btn").href = "steam://connect/" + cfg.ip + ":" + cfg.port;
       $("hero-badge").textContent = cfg.badge || "COMMUNITY SERVER";
+      restoreCachedStatus();
       setupWipeCountdown();
       updateStatus();
       renderHistory();
       renderUptime();
     });
+  }
+
+  function statusCacheKey() {
+    return "rust-page-status:" + String(cfg.ip || "server") + ":" + String(cfg.port || "");
+  }
+
+  function loadCachedStatus() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(statusCacheKey()) || "null");
+      if (!cached || typeof cached !== "object" || !Number.isFinite(cached.checkedAt)) return null;
+      // Не показываем устаревшие данные бесконечно.
+      if (Date.now() - cached.checkedAt > 7 * 24 * 60 * 60 * 1000) return null;
+      return cached;
+    } catch {
+      return null;
+    }
+  }
+
+  function storeCachedStatus(status) {
+    try { localStorage.setItem(statusCacheKey(), JSON.stringify(status)); } catch {}
+  }
+
+  function restoreCachedStatus() {
+    if (!lastStatus) return;
+    $("players").textContent = lastStatus.online ? String(lastStatus.current ?? 0) : "0";
+    $("max-players").textContent = lastStatus.maximum === null || lastStatus.maximum === undefined ? "—" : String(lastStatus.maximum);
+    $("map-name").textContent = lastStatus.map || "—";
+    $("chart-current").textContent = lastStatus.online ? String(lastStatus.current ?? 0) : "0";
+    $("progress").style.width = lastStatus.maximum ? Math.min(100, (lastStatus.current ?? 0) / lastStatus.maximum * 100) + "%" : "0%";
+    setStatus("stale", "СОХРАНЁННЫЕ ДАННЫЕ");
+    $("api-latency").textContent = "ПОСЛЕДНИЙ ОТКЛИК";
+    const checkedAt = new Date(lastStatus.checkedAt);
+    $("last-checked").textContent = "Последняя проверка: " + new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" }).format(checkedAt);
   }
 
   function setupWipeCountdown() {
@@ -182,6 +265,11 @@
       host.innerHTML = '<p class="muted">Добавь публикации в массив news в config.js.</p>';
       return;
     }
+    items.sort((a, b) => {
+      const dateA = Date.parse(a.date || "") || 0;
+      const dateB = Date.parse(b.date || "") || 0;
+      return dateB - dateA;
+    });
     host.innerHTML = items.map((item) => {
       const url = safeUrl(item.url);
       const title = escapeHTML(item.title || "Новость");
@@ -230,8 +318,27 @@
     const panel = $("admin-panel");
     const editor = $("config-editor");
     const message = $("admin-message");
+    const validateConfig = (raw) => {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Корнем должен быть JSON-объект.");
+      }
+      const validServer = (server) => server &&
+        typeof server.ip === "string" && server.ip.trim() &&
+        Number.isInteger(Number(server.port)) && Number(server.port) > 0 && Number(server.port) <= 65535;
+      const hasDefaultServer = validServer(parsed);
+      const hasServerList = Array.isArray(parsed.servers) && parsed.servers.some(validServer);
+      if (!hasDefaultServer && !hasServerList) {
+        throw new Error("Укажи ip и port или добавь хотя бы один корректный сервер в servers[].");
+      }
+      if (parsed.refreshInterval !== undefined &&
+          (!Number.isFinite(Number(parsed.refreshInterval)) || Number(parsed.refreshInterval) < 60)) {
+        throw new Error("refreshInterval должен быть не меньше 60 секунд.");
+      }
+      return parsed;
+    };
     const getExportConfig = () => {
-      const exported = JSON.parse(editor.value);
+      const exported = validateConfig(editor.value);
       return "window.SERVER_CONFIG = " + JSON.stringify(exported, null, 2) + ";\n";
     };
     $("admin-toggle").addEventListener("click", () => {
@@ -245,9 +352,7 @@
     });
     $("admin-apply").addEventListener("click", () => {
       try {
-        const parsed = JSON.parse(editor.value);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Корнем должен быть JSON-объект.");
-        if (!parsed.ip || !parsed.port) throw new Error("Нужны поля ip и port.");
+        const parsed = validateConfig(editor.value);
         localStorage.setItem(configOverrideKey, JSON.stringify(parsed));
         message.textContent = "Локальная конфигурация сохранена. Перезагружаем страницу…";
         window.location.reload();
@@ -255,17 +360,44 @@
         message.textContent = "Ошибка: " + error.message;
       }
     });
+    const downloadText = (content, filename, mimeType) => {
+      const blob = new Blob([content], { type: mimeType });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
     $("admin-download").addEventListener("click", () => {
       try {
-        const blob = new Blob([getExportConfig()], { type: "text/javascript;charset=utf-8" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = "config.js";
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        downloadText(getExportConfig(), "config.js", "text/javascript;charset=utf-8");
         message.textContent = "Файл config.js подготовлен.";
       } catch (error) {
-        message.textContent = "Ошибка JSON: " + error.message;
+        message.textContent = "Ошибка конфигурации: " + error.message;
+      }
+    });
+    $("admin-download-json").addEventListener("click", () => {
+      try {
+        const parsed = validateConfig(editor.value);
+        downloadText(JSON.stringify(parsed, null, 2) + "\n", "config.json", "application/json;charset=utf-8");
+        message.textContent = "Файл config.json подготовлен.";
+      } catch (error) {
+        message.textContent = "Ошибка конфигурации: " + error.message;
+      }
+    });
+    const importInput = $("admin-import");
+    $("admin-import-trigger").addEventListener("click", () => importInput.click());
+    importInput.addEventListener("change", async () => {
+      const file = importInput.files && importInput.files[0];
+      if (!file) return;
+      try {
+        const parsed = validateConfig(await file.text());
+        editor.value = JSON.stringify(parsed, null, 2);
+        message.textContent = "Конфигурация загружена в редактор. Нажми «Применить локально» или скачай файл.";
+      } catch (error) {
+        message.textContent = "Не удалось импортировать файл: " + error.message;
+      } finally {
+        importInput.value = "";
       }
     });
     $("admin-reset").addEventListener("click", () => {
@@ -325,10 +457,66 @@
 
     const image = safeUrl(cfg.mapImageUrl);
     if (image) {
-      frame.innerHTML = '<div class="map-canvas"><img class="map-image" src="' + escapeHTML(image) + '" alt="Карта Rust" loading="lazy"><div class="map-overlay" id="map-overlay"></div></div>';
+      frame.innerHTML = '<div class="map-canvas"><img class="map-image" src="' + escapeHTML(image) + '" alt="Карта Rust" loading="lazy"><div class="map-overlay" id="map-overlay"></div></div>' +
+        '<div class="map-controls" role="group" aria-label="Управление масштабом карты">' +
+        '<button type="button" data-map-zoom="in" aria-label="Увеличить карту" title="Увеличить">+</button>' +
+        '<button type="button" data-map-zoom="out" aria-label="Уменьшить карту" title="Уменьшить">−</button>' +
+        '<button type="button" data-map-zoom="reset" aria-label="Сбросить масштаб" title="Сбросить">↺</button>' +
+        '<select data-map-filter aria-label="Фильтр меток"><option value="all">ВСЁ</option></select></div>';
+      const canvas = frame.querySelector(".map-canvas");
+      let mapScale = 1, mapX = 0, mapY = 0, drag = null;
+      const applyMapTransform = () => {
+        const maxX = canvas.offsetWidth * (mapScale - 1) / 2;
+        const maxY = canvas.offsetHeight * (mapScale - 1) / 2;
+        mapX = Math.max(-maxX, Math.min(maxX, mapX));
+        mapY = Math.max(-maxY, Math.min(maxY, mapY));
+        canvas.style.transform = "translate(" + mapX + "px," + mapY + "px) scale(" + mapScale + ")";
+      };
+      frame.querySelectorAll("[data-map-zoom]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const action = button.dataset.mapZoom;
+          if (action === "reset") { mapScale = 1; mapX = 0; mapY = 0; }
+          else mapScale = Math.max(1, Math.min(4, mapScale + (action === "in" ? 0.25 : -0.25)));
+          if (mapScale === 1) { mapX = 0; mapY = 0; }
+          applyMapTransform();
+        });
+      });
+      frame.addEventListener("pointerdown", (event) => {
+        if (mapScale <= 1 || event.target.closest(".map-controls") || event.target.closest(".map-marker")) return;
+        drag = { x: event.clientX, y: event.clientY, mapX, mapY };
+        frame.setPointerCapture(event.pointerId);
+      });
+      frame.addEventListener("pointermove", (event) => {
+        if (!drag) return;
+        mapX = drag.mapX + event.clientX - drag.x;
+        mapY = drag.mapY + event.clientY - drag.y;
+        applyMapTransform();
+      });
+      const stopMapDrag = () => { drag = null; };
+      frame.addEventListener("pointerup", stopMapDrag);
+      frame.addEventListener("pointercancel", stopMapDrag);
+      frame.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        mapScale = Math.max(1, Math.min(4, mapScale + (event.deltaY < 0 ? 0.15 : -0.15)));
+        if (mapScale === 1) { mapX = 0; mapY = 0; }
+        applyMapTransform();
+      }, { passive: false });
       const overlay = $("map-overlay");
       const zones = Array.isArray(cfg.mapZones) ? cfg.mapZones : [];
       const markers = Array.isArray(cfg.mapMarkers) ? cfg.mapMarkers : [];
+      const filter = frame.querySelector("[data-map-filter]");
+      const categories = [...new Set([
+        ...markers.map((marker) => String(marker.category || "other")),
+        ...zones.map((zone) => String(zone.type || "other"))
+      ])];
+      filter.innerHTML = '<option value="all">ВСЁ</option>' + categories.map((category) =>
+        '<option value="' + escapeHTML(category) + '">' + escapeHTML(category.toUpperCase()) + '</option>'
+      ).join("");
+      filter.addEventListener("change", () => {
+        overlay.querySelectorAll(".map-marker,.map-zone").forEach((item) => {
+          item.hidden = filter.value !== "all" && item.dataset.category !== filter.value;
+        });
+      });
       const toX = (value) => Math.max(0, Math.min(100, (Number(value) / size + 0.5) * 100));
       const toY = (value) => Math.max(0, Math.min(100, (0.5 - Number(value) / size) * 100));
 
@@ -337,6 +525,7 @@
         const diameter = Math.max(1, Math.min(100, (Number(zone.radius || 100) * 2 / size) * 100));
         const el = document.createElement("span");
         el.className = "map-zone" + (zone.type ? " " + String(zone.type).replace(/[^a-z0-9_-]/gi, "") : "");
+        el.dataset.category = String(zone.type || "other");
         el.style.left = toX(zone.x) + "%";
         el.style.top = toY(zone.z) + "%";
         el.style.width = diameter + "%";
@@ -350,6 +539,7 @@
         const el = document.createElement("button");
         el.type = "button";
         el.className = "map-marker";
+        el.dataset.category = String(marker.category || "other");
         el.style.left = toX(marker.x) + "%";
         el.style.top = toY(marker.z) + "%";
         el.title = marker.name || "Метка";
@@ -437,7 +627,7 @@
     }
     host.innerHTML = events.map((event) =>
       '<div class="event-row"><span class="event-marker"></span><div><strong>' + escapeHTML(event.name) +
-      '</strong><small>' + escapeHTML(event.description || "Игровое событие Rust") + '</small></div><span class="event-state">В МИРЕ</span></div>'
+      '</strong><small>' + escapeHTML(event.description || "Игровое событие Rust") + '</small></div><span class="event-state">СПРАВКА</span></div>'
     ).join("");
   }
 
@@ -463,8 +653,20 @@
   }
 
   async function updateStatus() {
-    if (fetching) return;
-    fetching = true;
+    if (!cfg.ip || !cfg.port) {
+      setStatus("unknown", "НЕ НАСТРОЕНО");
+      $("api-latency").textContent = "API —";
+      $("last-checked").textContent = "Укажи ip и port в config.js";
+      return;
+    }
+
+    // Каждый запрос привязан к конкретному серверу и номеру поколения.
+    // Ответ от предыдущего сервера не сможет перерисовать текущую страницу.
+    const requestId = ++requestSequence;
+    const requestedServer = statusCacheKey();
+    if (activeRequestController) activeRequestController.abort();
+    const controller = new AbortController();
+    activeRequestController = controller;
 
     const url = new URL("https://serverstats.cc/api/v1/tools/status");
     url.search = new URLSearchParams({
@@ -473,7 +675,6 @@
       port: String(cfg.port)
     }).toString();
 
-    const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     const started = performance.now();
 
@@ -509,6 +710,8 @@
       if (payload.ok === false || payload.success === false || data.ok === false || data.success === false) {
         throw new Error(payload.message || data.message || data.error || "ServerStats сообщил об ошибке");
       }
+
+      if (requestId !== requestSequence || requestedServer !== statusCacheKey()) return;
 
       const players = data.players && typeof data.players === "object" ? data.players : {};
       const server = data.server && typeof data.server === "object" ? data.server : {};
@@ -551,33 +754,54 @@
       $("queue").textContent = queue === undefined || queue === null ? "—" : String(queue);
       $("chart-current").textContent = online ? String(current ?? 0) : "0";
       $("progress").style.width = maximum ? Math.min(100, (current ?? 0) / maximum * 100) + "%" : "0%";
-      $("api-latency").textContent = "API " + Math.round(performance.now() - started) + " MS";
-      $("server-desc").textContent = cfg.description || "Сервер доступен для подключения.";
+      const latency = performance.now() - started;
+      $("api-latency").textContent = "API " + Math.round(latency) + " MS";
+      $("last-checked").textContent = "Проверено: " + new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" }).format(new Date());
 
+      $("server-desc").textContent = cfg.description || "Сервер доступен для подключения.";
       setStatus(online ? "online" : "offline", online ? "ОНЛАЙН" : "ОФЛАЙН");
-      saveUptime(online, performance.now() - started);
+
+      // Uptime учитывает только ответы API с достоверным статусом.
+      // Сетевой сбой или ошибка API не приравниваются к падению игрового сервера.
+      saveUptime(online, latency);
       if (current !== null || !online) saveSample(online ? (current ?? 0) : 0);
 
       lastStatus = {
         online,
         current: current ?? 0,
         maximum,
-        map: map ? String(map) : ""
+        map: map ? String(map) : "",
+        checkedAt: Date.now()
       };
+      storeCachedStatus(lastStatus);
       renderHistory();
     } catch (error) {
-      saveUptime(false, null);
+      if (requestId !== requestSequence || requestedServer !== statusCacheKey()) return;
       console.warn("Не удалось получить статус сервера:", error);
       $("api-latency").textContent = error.name === "AbortError" ? "ТАЙМ-АУТ API" : "API НЕДОСТУПЕН";
       if (lastStatus) {
         setStatus("stale", "НЕТ ОБНОВЛЕНИЯ");
       } else {
-        setStatus("offline", error.name === "AbortError" ? "ТАЙМ-АУТ API" : "НЕТ ДАННЫХ");
+        setStatus("unknown", error.name === "AbortError" ? "ТАЙМ-АУТ API" : "API НЕДОСТУПЕН");
       }
     } finally {
       window.clearTimeout(timeout);
-      fetching = false;
+      if (requestId === requestSequence) activeRequestController = null;
     }
+  }
+
+  function setupManualRefresh() {
+    const button = $("refresh-status");
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      button.textContent = "ПРОВЕРКА…";
+      try {
+        await updateStatus();
+      } finally {
+        button.disabled = false;
+        button.textContent = "↻ ОБНОВИТЬ";
+      }
+    });
   }
 
   function setStatus(state, label) {

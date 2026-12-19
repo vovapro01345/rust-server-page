@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/vovapro01345/rust-server-page/main/config.schema.json",
+  "title": "Rust Server Page configuration",
+  "type": "object",
+  "description": "Public, client-side configuration. Never put secrets or private API keys here.",
+  "properties": {
+    "ip": {
+      "type": "string",
+      "description": "Default server hostname or IP."
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "serverName": {
+      "type": "string"
+    },
+    "badge": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "refreshInterval": {
+      "type": "integer",
+      "minimum": 60
+    },
+    "servers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/server"
+      }
+    },
+    "nextWipeAt": {
+      "type": "string"
+    },
+    "leaderboard": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "metric": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "news": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    },
+    "mapSeed": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "mapSize": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "mapImageUrl": {
+      "type": "string"
+    },
+    "mapMarkers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "x",
+          "z"
+        ]
+      }
+    },
+    "mapZones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "x",
+          "z",
+          "radius"
+        ]
+      }
+    },
+    "gallery": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "object"
+        ]
+      }
+    },
+    "wipeHistory": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "team": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "discord": {
+      "type": "string"
+    },
+    "donate": {
+      "type": "string"
+    },
+    "apply": {
+      "type": "string"
+    },
+    "branding": {
+      "type": "object",
+      "properties": {
+        "pageTitle": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "accentLight": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "logoUrl": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "sections": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "boolean"
+        },
+        "map": {
+          "type": "boolean"
+        },
+        "gallery": {
+          "type": "boolean"
+        },
+        "wipe": {
+          "type": "boolean"
+        },
+        "events": {
+          "type": "boolean"
+        },
+        "leaderboard": {
+          "type": "boolean"
+        },
+        "news": {
+          "type": "boolean"
+        },
+        "uptime": {
+          "type": "boolean"
+        },
+        "rules": {
+          "type": "boolean"
+        },
+        "team": {
+          "type": "boolean"
+        },
+        "editor": {
+          "type": "boolean"
+        },
+        "links": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sectionOrder": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "map",
+          "gallery",
+          "wipe-events",
+          "community",
+          "uptime",
+          "rules",
+          "team",
+          "editor",
+          "links"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "server": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "ip": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "description": {
+          "type": "string"
+        },
+        "wipeAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ip",
+        "port"
+      ]
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "ip",
+        "port"
+      ]
+    },
+    {
+      "required": [
+        "servers"
+      ],
+      "properties": {
+        "servers": {
+          "minItems": 1
+        }
+      }
+    }
+  ]
+}
