@@ -18,38 +18,22 @@ $RECYCLE.BIN/
 *.lnk
 
 # ---------- IDE / редакторы ----------
-# VS Code
 .vscode/
-!.vscode/extensions.json
-!.vscode/settings.json.example
-
-# JetBrains (WebStorm, IntelliJ, PhpStorm...)
 .idea/
 *.iml
 *.ipr
 *.iws
-
-# Sublime Text
 *.sublime-project
 *.sublime-workspace
-
-# Vim / Neovim
 *.swp
 *.swo
 *.swn
 *~
 .netrwhist
-
-# Emacs
-*~
 \#*\#
 .\#*
-
-# Atom
 .atom/
 .packages/
-
-# Eclipse / NetBeans
 .project
 .classpath
 .settings/
@@ -96,7 +80,6 @@ coverage/
 *.bak
 *.orig
 *.rej
-.cache/
 tmp/
 temp/
 
@@ -104,6 +87,5 @@ temp/
 *.pid
 *.seed
 *.pid.lock
-.DS_Store
 .yarn/
 .pnp.*
